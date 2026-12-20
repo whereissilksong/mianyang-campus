@@ -1,3 +1,4 @@
+import {schoolWing} from './school-floors.js'
 import {entranceWing} from './dorm-entry.js'
 import * as T from 'three'
 import {dormWindows,aviationEntry} from './dorm-facades.js'
@@ -216,7 +217,10 @@ function dorms(site){
   for(const s of [-1,1]){
     for(const e of [-1,1]){
       const g=anchor(s*36.5,0,e*26.5,s*90,site)
-      hall(g,50,15,-e*s,s>0&&e>0)
+      const id=e>0?(s>0?'dorm1':'dorm2'):(s<0?'dorm3':'dorm4')
+      schoolWing(g,{id,w:50,d:15,n:6,pitch:floor,colour:brick,x:e*s*7.75})
+      box(g,stone,0,top+.15,-1.1,50,.3,12.8)
+      box(g,roof,0,top+.3,-1.1,49.46,.17,12.17)
       const end=anchor(e*s*25,0,-1.1,-e*s*90,g)
       windows(end,12.8,0,6,3)
       tower(g,e*s*17,-.8,5.1,11.7,top)
@@ -284,16 +288,13 @@ function residencePair(id){
    box(g,brickTone,x,h/2-.31,z,w,h+.62,d)
    box(g,roofTone,x,h+.055,z,w,.11,d)
  }
- mass(0,0,w,d);mass((W-w)/2,s*(B+d)/2,W,B)
+ schoolWing(g,{id,w,d,n,pitch:floor,colour:brickTone,closed:true,avi,door:W/2,x:avi?0:W/2,ends:avi?[.38,3.3]:[W+.18,.38],y0:avi?.46:.18})
+ box(g,roofTone,0,h+.055,0,w,.11,d)
+ mass((W-w)/2,s*(B+d)/2,W,B)
  const left=-w/2,corner=left+W
  const back=(x,z,side,len,opt)=>wall(x,z,side>0?0:180,len,opt)
- back(0,-s*d/2,-s,w,avi?{bays:12,style:'plain'}:{bays:8})
- if(avi){
-   // A glazed stair bay adjoins the return wing in the view from the gallery.
-   const landing=7.4
-   back(corner+landing/2,-d/2,-1,landing,{bays:1,style:'plain'})
-   back((W+landing)/2,-d/2,-1,w-W-landing,{bays:4})
- }else back(W/2,d/2,1,w-W,{bays:5,name:'憩心园',nameTop:5,omit:(j,k)=>j===2&&k===0})
+ if(avi)back(0,d/2,1,w,{bays:12,style:'plain'})
+ else back(W/2,d/2,1,w-W,{bays:5,name:'憩心园',nameTop:5,omit:(j,k)=>j===2&&k===0})
  back((W-w)/2,s*(d/2+B),s,W,{style:'slit',bays:3})
  wall(left,s*B/2,90,d+B,{bays:5})
  wall(corner,s*(d+B)/2,-90,B,{bays:2})
@@ -301,11 +302,7 @@ function residencePair(id){
  else{
    wall(w/2,0,-90,d,{bays:3,style:'plain'})
    const door=anchor(W/2,0,d/2,0,g)
-   box(door,'#f1e6d3',0,1.44,.075,3.45,2.88,.15)
-   for(const t of [-1,1]){
-     box(door,'#2c5670',t*.78,1.4,.16,1.51,2.67,.11,0,'windows')
-     box(door,stone,t*.13,1.18,.26,.05,.57,.07)
-   }
+   for(const t of [-1,1])box(door,'#f1e6d3',t*1.51,1.44,.075,.32,2.88,.15)
    box(door,'#d2c7b6',0,3,.47,3.72,.16,.97)
  }
  // A low parapet follows the actual six-sided outline of each roof.

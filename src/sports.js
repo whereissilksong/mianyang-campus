@@ -64,10 +64,10 @@ function track(c, r, s, halfPitchWidth, halfPitchLength) {
   }
   rect(c, '#f1eee0', -r, -r - s, 2 * r, 2 * (r + s))
   oval(r - .23)
-  c.fillStyle = '#cd4837'
+  c.fillStyle = '#ba403c'
   c.fill()
   for (let i = 0; i < 8; i++) {
-    c.strokeStyle = i % 2 ? '#e64e37' : '#eb553e'
+    c.strokeStyle = i % 2 ? '#cf4641' : '#d54a46'
     c.lineWidth = lane + .02
     oval(inner + (i + .5) * lane)
     c.stroke()
@@ -92,13 +92,15 @@ function track(c, r, s, halfPitchWidth, halfPitchLength) {
       c.save()
       c.rotate(-TAU * i * lane / radius)
       line(c, radius - lane / 2, 0, radius + lane / 2, 0)
+      c.restore()
       c.fillStyle = white
       c.fillText(String(i + 1), radius, 1.07)
-      c.restore()
       for (const z of [12, 32, 52]) {
         rect(c, z === 32 ? '#ffd771' : white, radius - .3, z, .6, .14)
       }
     }
+    // A row of numbered start boxes opposite the stand.
+    line(c, inner, 2.04, outer, 2.04)
   })
 
   const w = halfPitchWidth, l = halfPitchLength
@@ -106,7 +108,7 @@ function track(c, r, s, halfPitchWidth, halfPitchLength) {
   rect(c, '#398254', -w - 1.2, -l - 1.2, 2 * w + 2.4, 2 * l + 2.4)
   const strip = 2 * l / 16
   for (let i = 0; i < 16; i++) {
-    rect(c, i % 2 ? '#80b856' : '#6cab4e', -w, i * strip - l, w * 2, strip + .02)
+    rect(c, i % 2 ? '#87b457' : '#63964b', -w, i * strip - l, w * 2, strip + .02)
   }
   c.lineWidth = .23
   c.strokeRect(-w, -l, 2 * w, 2 * l)
@@ -188,6 +190,20 @@ function footballGoals(g, halfLength) {
   net(g, vertices, '#dfebde')
 }
 
+// Small practice frames face across the grass inside the innermost lane.
+function practiceGoals(g,w,l) {
+  for (const side of [-1,1]) for (const end of [-1,1]) {
+    const x=side*w, z=end*l*.5
+    box(g,white,x,1.91,z,.085,.085,3.36)
+    box(g,white,x+side*1.12,.045,z,.075,.075,3.36)
+    for(const dz of [-1.64,1.64]){
+      box(g,white,x,.955,z+dz,.085,1.91,.085)
+      box(g,white,x+side*.56,.045,z+dz,1.12,.075,.075)
+      box(g,white,x+side*.56,.97,z+dz,.06,2.17,.06).rotation.z=side*Math.atan2(1.12,1.86)
+    }
+  }
+}
+
 export function stadium(length, width) {
   const group = new THREE.Group()
   const r = width / 2, s = (length - width) / 2
@@ -206,15 +222,16 @@ export function stadium(length, width) {
   const l = Math.min(52.5, s + Math.sqrt(clear ** 2 - (w + 1.2) ** 2) - 1.2)
   surface(group, geo, width, length, 1536, c => track(c, r, s, w, l))
   footballGoals(group, l)
+  practiceGoals(group,w,l)
   batchFrames(group)
   return group
 }
 
 function basketball(c) {
-  rect(c, '#439697', -8.5, -15.5, 17, 31)
-  rect(c, '#287e87', -7.5, -14, 15, 28)
+  rect(c, '#66a49a', -8.5, -15.5, 17, 31)
+  rect(c, '#469485', -7.5, -14, 15, 28)
   ends(c, () => {
-    rect(c, '#c8564b', -2.45, -14, 4.9, 5.8)
+    rect(c, '#bd5552', -2.45, -14, 4.9, 5.8)
     c.strokeRect(-2.45, -14, 4.9, 5.8)
     arc(c, 0, -8.2, 1.8, 0, PI)
     c.setLineDash([.34, .28])
@@ -242,12 +259,23 @@ function basketball(c) {
 function hoops(g) {
   const vertices = []
   for (const sign of [-1, 1]) {
-    box(g, '#285975', 0, .2, sign * 14.91, 1.05, .4, 1.05)
-    box(g, '#236782', 0, 1.69, sign * 14.99, .3, 3.38, .3)
-    box(g, '#26667c', 0, 3.36, sign * 13.94, .22, .2, 2.1)
-    box(g, white, 0, 3.425, sign * 12.8, 1.8, 1.05, .09)
-    box(g, '#d44828', 0, 3.26, sign * 12.74, .61, .45, .03)
-    box(g, white, 0, 3.26, sign * 12.72, .52, .36, .03)
+    // Green forwards-canted stanchion, padded foot and clear backboard
+    // with the two white rectangles visible in the courtside footage.
+    const steel='#42804c', pad='#248659'
+    box(g, steel, 0, .19, sign * 14.78, 1.08, .38, 1.29)
+    box(g, pad, 0, 1.26, sign * 14.44, .39, 1.92, .38)
+    box(g, steel, 0, 2.52, sign * 14.44, .24, .71, .24)
+    box(g, steel, 0, 3.08, sign * 14.08, .21, .2, .99).rotation.x=sign*.62
+    box(g, steel, 0, 3.35, sign * 13.22, .21, .2, .92)
+    for(const s of [-1,1]){
+      box(g, steel, s*.141, 1.47, sign*14.82,.055,2.35,.055).rotation.x=-sign*.31
+      for(const [w,h,y,d] of [[1.80,1.05,3.425,12.8],[.59,.45,3.275,12.77]]){
+        box(g,white,0,y+s*h/2,sign*d,w+.042,.042,.047)
+        box(g,white,s*w/2,y,sign*d,.042,h,.047)
+      }
+    }
+    const pane=addSolid(g,new THREE.PlaneGeometry(1.8,1.05),'#abdbd7',0,3.425,sign*12.8)
+    Object.assign(pane.material,{transparent:true,opacity:.25,depthWrite:false,side:THREE.DoubleSide})
     const z = sign * 12.425
     box(g, '#df4119', 0, 3.05, sign * 12.67, .17, .09, .13)
     addSolid(g, new THREE.TorusGeometry(.225, .032, 6, 20), '#ee4515', 0, 3.05, z).rotation.x = PI / 2
@@ -257,7 +285,7 @@ function hoops(g) {
                     .14 * Math.cos(a), 2.66, z + .14 * Math.sin(a))
     }
   }
-  net(g, vertices, white)
+  net(g, vertices, '#e65136')
 }
 
 function tennis(c) {

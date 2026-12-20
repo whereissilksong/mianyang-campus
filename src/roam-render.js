@@ -91,7 +91,7 @@ export function roamRenderer(root){
   return !visible(p.x,p.y,p.z,portal.radius)
  }
  root.traverse(o=>{
-  if(o.isInstancedMesh&&o.count>100)sets.push(batches(o))
+  if(o.visible&&o.isInstancedMesh&&o.count>100)sets.push(batches(o))
   if(o.userData.campusGround)sets.push(patches(o.geometry))
  })
  const f=new T.Frustum(),matrix=new T.Matrix4()

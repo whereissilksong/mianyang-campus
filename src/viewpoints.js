@@ -1,7 +1,7 @@
 // Yaw, elevation angle, facade yaw, then optional closer framing [u,v,width,height above base,pitch].
 import {fromCourt} from './residence-layout.js'
 export const angles={
- stand1:[-77,42],stand2:[-14,39],hillparking:[-36,61],mianzhou:[-23,52],
+ stand1:[-77,42,-103,[636.15,1739.43,11.2,5.05,9]],stand2:[-14,39,14,[425.07,85.03,11.2,5.05,9]],hillparking:[-36,61],mianzhou:[-23,52],
  yiqing:[-74,36],yiyuan:[-76,38],yixin:[-74,44],
  zhonghua:[-39,62],zhuoli:[131,57],shijie:[155,63],
  yuanzhi:[-115,25,-118,[756,1703,132,13,13]],
@@ -11,7 +11,7 @@ export const angles={
  ship:[57,28,77],pool:[58,27,77],
  gate:[-33,21,-14,[252,1736,77,6.8,14]],guard:[-44,22,-19,[306,1739,25,2.4,12]],
  northgate:[-51,22,-64,[117,738,35,2.2,10]],northguard:[-39,21,-65,[128,750,19,2,10]],
- art:[68,26,94],pavilion:[-23,32,-29,[532,1208,37,3.2,18]],gardensteps:[22,29,0],
+ art:[68,26,94],pavilion:[-10,8,-10,[529,1209,15,3.4,5]],gardensteps:[22,29,0],
  clinic:[-62,53,-26,[555.67,1043.76,34,4,40]],
  dorm1:[-53,35,-67,[...fromCourt(9,44.1),22.7,7.18,8]],dorm2:[89,36,101,[...fromCourt(-9,44.1),22.7,7.18,8]],dorm3:[89,37,105,[339.86,954.24,32,9.1,21]],dorm4:[-55,40,-74,[429.26,926.91,32,9.1,21]],dorm5:[133,46,107,[346,828,29,6.5,12]],dorm6:[83,44,49,[240,753,28.5,10.45,11]],
  passage:[98,50,104,[265,772,47,2.6,29]],

@@ -1,20 +1,24 @@
 import * as T from 'three'
-import {bends,legs,flights,roadLegs,cross,roadHalf,roadLevels} from './hill.js'
+import {bends,legs,flights,roadLegs,cross,roadHalf,roadLevels,roadProfile,roadGrade,RISE,BASE} from './hill.js'
 import {X,Z,rad} from './places.js'
 import {box,root,anchor,texture} from './shapes.js'
+import {shadeTree,flower,tyreBend,warning,lamp} from './hill-verges.js'
+import {markings} from './hill-markings.js'
 import {gymRoad} from './gym-road.js'
 
 // The lower approach turns once, at the foot of the narrow stairs,
 // and then continues straight through the crossing towards the gym.
 export function switchbacks(){
+ const ink=markings()
  const pos=[],uv=[],indices=[],footings=[]
  function vertex(p){
   pos.push(...p);uv.push(p[0]/7,p[2]/7)
  }
  function panel(a,b,c,d){
   const i=pos.length/3
-  for(const p of [a,b,c,d])vertex(p)
-  indices.push(i,i+1,i+2,i+2,i+3,i)
+  for(const p of d?[a,b,c,d]:[a,b,c])vertex(p)
+  indices.push(i,i+1,i+2)
+  if(d)indices.push(i+2,i+3,i)
  }
  // Use the road vertices themselves for the retaining faces. A tilted
  // rectangular beam ends short of an adjoining horizontal one on a grade.
@@ -37,8 +41,21 @@ export function switchbacks(){
   const g=anchor(x,bottom,z,theta/rad)
   const pt=(t,s,h)=>[x+t*Math.cos(theta)-s*Math.sin(theta),bottom+h,z+t*Math.sin(theta)+s*Math.cos(theta)]
   const a=lo,b=length-hi,rise=roadLevels[j+1]-bottom
-  panel(pt(a,-w,0),pt(a,w,0),pt(b,w,rise),pt(b,-w,rise))
-  for(const side of [-1,1])support(pt(a,side*w,0),pt(b,side*w,rise))
+  const stations=roadProfile[j]
+  for(let i=1;i<stations.length;i++){
+   const p=stations[i-1],q=stations[i]
+   panel(pt(p.d,-w,p.h),pt(p.d,w,p.h),pt(q.d,w,q.h),pt(q.d,-w,q.h))
+   for(const s of [-w,w])support(pt(p.d,s,p.h),pt(q.d,s,q.h))
+   const at=(d,s)=>pt(d,s,p.h+(q.h-p.h)*(d-p.d)/(q.d-p.d))
+   if(j===1){
+    ink.stroke(at,p.d,q.d,-.065,.065,'#e2ca8c')
+    for(const d of [a+2,a+9.3])ink.comb(at,p.d,q.d,d)
+   }else{
+    ink.dashed(at,p.d,q.d)
+    ink.comb(at,p.d,q.d,b-8.1)
+    ink.comb(at,p.d,q.d,a+3)
+   }
+  }
   // No turning disc on the through road. Widen the last level section from
   // 7.30 to 8.12 m, matching the centre, bearing and width of the cross street.
   if(j===1){
@@ -60,12 +77,19 @@ export function switchbacks(){
   }
   // Retaining structure under the wearing course. Kerb and rails follow the
   // same grade changes rather than projecting across the corner.
-  const tilt=Math.atan2(rise,b-a)/rad
-  if(j===1){
-   // Continue the gym road marking up the same straight. Stop short of
-   // the open turn and the walking access at the lower landing.
-   box(g,'#f4bd38',(a+b)/2,rise/2+.023,0,Math.hypot(b-a,rise)+.01,.032,.15,0,'body',tilt)
-   box(g,'#f4bd38',b+hi/2,rise+.023,0,hi,.032,.15)
+  if(j===1)ink.stroke((d,s)=>pt(d,s,rise),b,length,-.065,.065,'#e2ca8c')
+  // Tree trunks and flowerbeds sit outside the white edge lines.
+  for(const side of [-1,1]){
+   for(let t=a+2,k=0;t<b-1;t+=6.25,k++){
+    const h=RISE*roadGrade(j,t/length)+BASE+.5-bottom
+    if(j===1&&side===-1&&k===3)warning(g,t,h,side*4.43,true)
+    else if(k%5===2&&side===1)lamp(g,t,h,side*4.43)
+    else shadeTree(g,t,h,side*4.92,k,1.42)
+   }
+   for(let t=a+.45,k=0;t<b;t+=1,k++){
+    const h=RISE*roadGrade(j,t/length)+BASE+.5-bottom
+    flower(g,t,h+.14,side*4.19,k)
+   }
   }
   for(const side of [-1,1]){
    function edge(u,v,h,dh){
@@ -74,13 +98,20 @@ export function switchbacks(){
     const beam=(color,y,depth,width,d)=>box(g,color,(u+v)/2,h+dh/2+y,side*d,L+.024,depth,width,0,'body',ang)
     beam('#eee1c7',.036,.366,.31,w-.145)
     beam('#f3efdf',.006,.024,.104,w-.56)
-    beam('#715843',1.032,.101,.12,w-.155)
-    beam('#80634b',.61,.064,.074,w-.155)
+    const uphill=j===1&&side===1
+    beam('#aaa08d',uphill?.06:-.93,uphill?3.44:2.18,1.43,w+.71)
+    if(uphill)beam('#63904a',1.87,.5,1.24,w+.66)
+    if(j===1)return
+    beam('#d1d2c7',1.032,.075,.089,w-.155)
+    beam('#d1d2c7',.61,.064,.074,w-.155)
     const count=Math.ceil((v-u)/3.2)
-    for(let k=0;k<=count;k++)box(g,'#795f48',u+(v-u)*k/count,h+.585+dh*k/count,side*(w-.155),.11,.956,.11)
+    for(let k=0;k<=count;k++)box(g,'#d3d5c7',u+(v-u)*k/count,h+.585+dh*k/count,side*(w-.155),.11,.956,.11)
    }
    edge(Math.max(5.08,start*w*side),a,0,0)
-   edge(a,b,0,rise)
+   for(let i=1;i<stations.length;i++){
+    const p=stations[i-1],q=stations[i]
+    edge(p.d,q.d,p.h,q.h-p.h)
+   }
    if(j!==1)edge(b,length-Math.max(5.08,end*w*side),rise,0)
   }
  }
@@ -107,6 +138,7 @@ export function switchbacks(){
    const at=(a,t,s=0)=>[x+t*Math.cos(a)-s*Math.sin(a),h,z+t*Math.sin(a)+s*Math.cos(a)]
    const end=legs[0].theta+Math.PI-Math.asin(w/R)
    guard(-1.25,end)
+   tyreBend(g,-1.09,end-.014,arcRadius-.19)
    // Return the rail to both stair cheeks, keeping the centre clear.
    for(const [a,b] of [
     [at(-1.25,arcRadius),at(heading,f.start,1.185)],
@@ -158,7 +190,8 @@ export function switchbacks(){
  const length=Math.hypot(X(cu)-X(du),Z(cv)-Z(dv))
  panel(crossPoint(-4.06),crossPoint(4.06),crossPoint(4.06,length),crossPoint(-4.06,length))
  for(const s of [-4.06,4.06])support(crossPoint(s),crossPoint(s,length))
- gymRoad(panel)
+ gymRoad(panel,ink)
+ ink.finish()
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
@@ -181,7 +214,7 @@ let asphalt
 export function roadTexture(){
  if(asphalt)return asphalt
  const map=texture(384,384,c=>{
-  c.fillStyle='#989da0';c.fillRect(0,0,384,384)
+  c.fillStyle='#94999f';c.fillRect(0,0,384,384)
   let seed=37
   const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   for(let i=0;i<48000;i++){

@@ -220,7 +220,7 @@ export function createStudent(){
  root.add(finish(),shadow)
  const upper=hipY-kneeY,lower=kneeY-ankleY,leg=upper+lower
  const acos=v=>Math.acos(T.MathUtils.clamp(v,-1,1))
- function pose({phase=0,speed=0,grounded=true,vy=0,pitch=0,strafe=0,forward=0,floor}={}){
+ function pose({wave=0,flip=0,phase=0,speed=0,grounded=true,vy=0,pitch=0,strafe=0,forward=0,floor}={}){
   const walk=T.MathUtils.clamp(speed/2.75,0,1)
   const run=T.MathUtils.clamp((speed-2.75)/3,0,1)
   const n=Math.hypot(strafe,forward)
@@ -231,7 +231,12 @@ export function createStudent(){
   // while the swinging shoe rolls off the toe and lifts through mid-step.
   const reach=stride*swing*Math.hypot(f,side*.64)
   const drop=grounded?leg-Math.sqrt(leg*leg-reach*reach)+.012*walk:.026
-  hips.position.y=hipY-drop
+  // Rotate about the pelvis, not the soles. Draw the knees in through
+  // the fast middle portion, then extend for contact. Local forward is -Z.
+  const t=T.MathUtils.clamp(flip,0,1)
+  const tuck=Math.sin(Math.PI*t)**1.35
+  hips.position.y=hipY-drop+.15*tuck
+  hips.rotation.x=2*Math.PI*t*t*(3-2*t)
   torso.rotation.set(-.078*walk*f-.055*run-.105*air,.082*swing*walk*f,-.074*side*walk+.018*step*walk,'YXZ')
   head.rotation.set(T.MathUtils.clamp(pitch*.52,-.4,.4)-torso.rotation.x*.67,
    -torso.rotation.y*.77-side*.16*walk,-torso.rotation.z*.56,'YXZ')
@@ -268,6 +273,27 @@ export function createStudent(){
    arm.rotation.z=s*(.004+.039*walk+.23*air)+.024*side*cycle*walk
    elbow.rotation.x=.14+.18*walk+.47*run+.39*air
   }
+  if(tuck>0){
+   torso.rotation.x-=.50*tuck
+   head.rotation.x-=.33*tuck
+   for(const {s,arm,elbow,thigh,shin,foot} of limbs){
+    const blend=(x,y)=>x+(y-x)*tuck
+    thigh.rotation.x=blend(thigh.rotation.x,1.79)
+    shin.rotation.x=blend(shin.rotation.x,-2.17)
+    foot.rotation.x=blend(foot.rotation.x,.18)
+    arm.rotation.x=blend(arm.rotation.x,.84)
+    arm.rotation.z=blend(arm.rotation.z,s*.13)
+    elbow.rotation.x=blend(elbow.rotation.x,.95)
+   }
+  }
+  // Lift, wave and return to the current walking pose over the network gesture.
+  if(wave>0&&wave<1&&grounded){
+   const {arm,elbow}=limbs[1],weight=Math.min(1,wave*7,(1-wave)*7)
+   arm.rotation.x+=(.25-arm.rotation.x)*weight
+   arm.rotation.z+=(2.31+.18*Math.sin(8*Math.PI*wave)-arm.rotation.z)*weight
+   elbow.rotation.x+=(.12-elbow.rotation.x)*weight
+   elbow.rotation.z=(.37+.26*Math.sin(8*Math.PI*wave))*weight
+  }else limbs[1].elbow.rotation.z=0
   shadow.visible=grounded
  }
  pose()

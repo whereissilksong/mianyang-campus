@@ -1,3 +1,4 @@
+import {pavilionGrove} from './pavilion-grove.js'
 import * as T from 'three'
 import {X,Z,unit} from './places.js'
 import {nearest} from './hill.js'
@@ -151,24 +152,7 @@ function planting(){
    shrub(p.x+t.z*offset,p.z-t.x*offset,1.75,tone)
   }
  }
- const trees=[
-  [479,1150,1.14],[518,1149,1.42],[537,1154,1.07],[578,1155,1.34],[599,1156,1.03],
-  [488,1177,1.12],[511,1171,.92],[495,1193,.84],[478,1196,.93],
-  [557,1173,.88],[572,1198,1.04],[596,1189,1.29],[600,1214,1.31],
-  [493,1232,1.25],[510,1238,.82],[481,1265,1.32],[501,1268,1.18],
-  [578,1241,1.05],[595,1255,1.44],[582,1265,1.18],[550,1264,.88]
- ]
- for(const [u,v,s] of trees){
-  if(clearance(u,v)<2)continue
-  const g=frame(u,v,rnd()*360)
-  round(g,'#795844',0,2.08*s,0,.41*s,4.16*s,.41*s,'leaves')
-  for(let j=0;j<4;j++){
-   const f=anchor(0,0,0,j*132,g),h=(3.7+j*.67)*s
-   shape(f,'cylinder','#805e49',.75*s,h-1.12*s,0,.22*s,2.82*s,.22*s,0,'leaves',-35)
-   shape(f,'crown',j<2?'#36734c':j===2?'#4c9251':'#76a449',1.23*s,h,0,4.8*s,3.1*s,4.42*s,0,'leaves')
-  }
-  for(let j=0;j<8;j++)shrub(u+3*Math.cos(j*.7854),v+3*Math.sin(j*.7854),1+rnd()*1.25,shades[j%5])
- }
+ pavilionGrove(frame,clearance,shrub)
 }
 
 export function garden(){

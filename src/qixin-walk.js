@@ -43,7 +43,7 @@ export function passageWalk(progress){
 
 export function qixinWalk(){
  const g=anchor(X(offset[0]),0,Z(offset[1]),-38)
- const blue='#1581c8',sky='#4ba8dc',edge='#d6d3c5',concrete='#afa79b'
+ const blue='#297eaa',sky='#73c1df',edge='#e3e1d6',concrete='#aea59a'
  // Small rectangular paving tiles with a common UV origin on both legs.
  const map=texture(384,384,(c,w,h)=>{
    c.fillStyle='#897c78';c.fillRect(0,0,w,h)
@@ -91,9 +91,10 @@ export function qixinWalk(){
    const f=anchor(x,y,z,Math.atan2(z2-z,x2-x)/rad,g)
    for(let j=0;j<n;j++){
      const h=(j+1)*dh,base=BASE-.16-y
-     box(f,'#c6b9ac',step*(j+.5),h-.077,0,step,.154,width)
+     box(f,'#ada299',step*(j+.5),h-.077,0,step,.154,width)
      box(f,concrete,step*(j+.5),(h-.154+base)/2,0,step,h-.154-base,width-.036)
-     box(f,'#efe8d5',step*j+.03,(j+1)*dh+.004,0,.06,.008,width-.24)
+     box(f,'#e2dbcb',step*j+.029,h-.007,0,.058,.022,width-.24)
+     box(f,'#7e7971',step*j+.076,h+.001,0,.016,.005,width-.34)
    }
  }
  function support(x,z,along=false){

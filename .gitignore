@@ -7,3 +7,14 @@ node_modules/
 *.webm
 .DS_Store
 Thumbs.db
+
+# Local tests and generated files
+checks/*
+!checks/*.mjs
+校园模型核对.html
+public-campus/.openai/
+public-campus/dist/
+public-campus/drizzle/
+public-campus/campus.html
+public-campus/room.mjs
+*.tar.gz

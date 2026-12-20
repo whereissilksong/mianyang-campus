@@ -1,3 +1,7 @@
+import {hosted,publicPath} from './public-room.js'
+import badgeImage from '../assets/crest.png'
+import {loadSchoolSeal} from './rostrum.js'
+import {roomKind,artRooms} from './interiors.js'
 import {installRoam} from './roam.js'
 import {gymDrive} from './gym-drive.js'
 import {passageWalk} from './qixin-walk.js'
@@ -105,6 +109,7 @@ function leaveAtlas(){atlas(false);go('overview')}
 refreshPins()
 try{model=createScene($('#scene'),{draw:pinsOnScreen,cancel:cancelAuto,pick:p=>{hidePop();if(p)choose(p);else if(state.selected)closePanel()}})}
 catch(e){$('#load').textContent='三维场景启动失败。请在支持 WebGL 2 的新版 Edge 或 Chrome 中打开。'+e.message;throw e}
+loadSchoolSeal(badgeImage,model.request)
 function hidePop() {floating.hidden=true;$('#layers').classList.remove('on')}
 function tab(t){
  state.tab=t;$$('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));refreshPins()
@@ -146,6 +151,17 @@ function choose(p,focus=true){
   (p.source>=0?'<p class="muted">'+link(references[p.source][1],references[p.source][0])+'</p>':'')+
   '<div class="foot">'+(hike?'<button data-walk="stairs" class="primary">走长阶</button><button data-walk="bends">坡道接窄梯</button>':'<button id="refocus">'+icon('LocateFixed',16)+'重新定位</button>'+(simulate(0).readings.some(r=>r.id===p.id)?'<button id="read" class="primary">监测数据</button>':'<button id="showMap">手绘图</button>'))+'</div></div>'
   const foot=side.querySelector('.foot')
+  if(p.id==='art')foot.insertAdjacentHTML('beforebegin','<div class="foot"><button id="walkIn" class="primary">'+icon('Footprints',16)+'从楼下进入</button><button id="openHistory">校史馆</button></div>')
+ if(p.id==='yuanzhi')foot.insertAdjacentHTML('beforebegin','<div class="foot"><button id="climbTower">天文台楼下</button><button id="starVisit" class="primary">'+icon('Moon',16)+'夜间观星</button></div>')
+ if(p.id==='ship')foot.insertAdjacentHTML('beforebegin','<div class="foot"><button id="roomVisit" class="primary">'+icon('Footprints',16)+'进入一层食堂</button></div>')
+  const stand=p.id==='stand1'||p.id==='stand2'
+  if(stand){
+   foot.insertAdjacentHTML('beforebegin','<div class="foot"><button id="shipfront">主席台近景</button><button id="speak" class="primary">'+icon('Footprints',16)+'走上主席台</button></div>')
+   foot.insertAdjacentHTML('beforebegin','<div class="foot"><button id="shiproof">俯视全貌</button></div>')
+  }
+  if(p.id==='track1'||p.id==='track2')foot.insertAdjacentHTML('beforebegin','<div class="foot"><button data-place="'+(p.id==='track1'?'stand1':'stand2')+'">看台与主席台</button></div>')
+  if(p.id==='xiang')foot.insertAdjacentHTML('beforebegin','<div class="foot"><button id="walkIn" class="primary">'+icon('Footprints',16)+'从正面门厅进入</button></div><div class="foot"><button id="roomVisit">左翼高三教室</button><button id="rightClass">右翼高三教室</button></div>')
+  else if(roomKind(p.id))foot.insertAdjacentHTML('beforebegin','<div class="foot"><button id="walkIn" class="primary">'+icon('Footprints',16)+'从楼下进入</button><button id="roomVisit">二层'+roomKind(p.id)+'</button></div>')
   if(hike||p.id==='shortcut')foot.insertAdjacentHTML('beforebegin','<div class="foot"><button data-walk="shortcut" class="'+(hike?'':'primary')+'">走折返路窄梯</button><button data-place="'+(hike?'shortcut':'xiang')+'">'+(hike?'查看窄梯':'远翔楼')+'</button></div>')
   if(hike||p.id==='staff')foot.insertAdjacentHTML('beforebegin','<div class="foot"><button data-place="gymroad">体育馆上山公路</button><button data-walk="gymup">沿公路上山</button></div>')
   if(['dorm5','dorm6','service'].includes(p.id))foot.insertAdjacentHTML('beforebegin','<div class="foot"><button data-place="passage">露天连廊</button><button data-walk="passage">走连廊</button></div>')
@@ -162,7 +178,7 @@ function choose(p,focus=true){
    foot.insertAdjacentHTML('beforebegin','<div class="foot"><button data-place="'+a+'">'+byId[a].name+'</button><button data-place="'+b+'">'+name+'</button></div>')
   }
   if(photos[p.id])foot.insertAdjacentHTML('beforebegin','<div class="muted scenes">'+photos[p.id].map(([key,title])=>link(panorama.split('=')[0]+'='+key,'720 云 · '+title)).join('')+'</div>')
-  if(angles[p.id]?.length>=3){
+  if(!stand&&angles[p.id]?.length>=3){
     const label={hui:'双梯与杂物间',hillshop:'卷帘门店面',clinic:'小卖部与校医院',dorm1:'静以修身浮雕',dorm2:'俭以养德浮雕',dorm3:'弧梯与斜柱',dorm4:'弧梯与斜柱',passage:'蓝栏连廊近景',dorm5:'航空班入口',dorm6:'憩心园正面',slope:'回头弯与林坡',gymentry:'底层入口近景',gym:'底层入口近景',tracklink:'逸夫楼侧台阶',fieldstairs:'下行梯近景',gymroad:'体育馆高层入口',shortcut:'窄梯休息平台',ming:'圆洞门厅',xiang:'弧形门厅',relief:'浮雕近景',pavilion:'假山近景',fountain:'内院近景',courts:'球场正面',track1:'观礼台方向',track2:'观礼台方向'}[p.id]||'正立面'
     foot.insertAdjacentHTML('beforebegin','<div class="foot"><button id="shipfront">'+label+'</button><button id="shiproof">'+(p.type==='sport'||p.type==='garden'?'俯视全貌':'屋顶俯视')+'</button></div>')
   }
@@ -181,7 +197,7 @@ function directory(){
  side.scrollTop=0
 }
 function find(){
- const q=$('#search').value.trim().toLowerCase().replace('航空宿舍','航空班宿舍').replace(/蓝色?栏杆(?:连廊)?|蓝栏连廊/,'露天连廊').replace('风华园','风华苑').replace('田径场','运动场').replace('高三校区','高三园区').replace('六艺楼','六艺苑').replace('逸夫楼','逸夫图书楼').replace('后门','后校门').replace('正校门','正大门').replace('保安室','门卫室').replace('岗亭','门卫室').replace('风华苑喷泉','中庭喷泉').replace('文化墙','浮雕墙').replace('文化长廊','浮雕墙').replace('篮球场','综合球场').replace('高三操场','第二运动场').replace(/体育馆低层入口|底层公路|体育馆直路|体育馆下门|体育馆下层入口/,'体育馆底层入口').replace(/家属区旁公路|家属区公路|体育馆高层入口|体育馆公路|上下山公路/,'体育馆上山公路').replace(/操场台阶|远航楼台阶|远航楼旁台阶|操场楼梯/,'远航楼旁下行台阶').replace('球场连接处','运动场与球场连通处').replace(/小楼梯|小台阶|窄台阶|窄楼梯|近道|捷径/,'窄梯')
+ const q=$('#search').value.trim().toLowerCase().replace('航空宿舍','航空班宿舍').replace(/蓝色?栏杆(?:连廊)?|蓝栏连廊/,'露天连廊').replace('风华园','风华苑').replace('田径场','运动场').replace('高三校区','高三园区').replace(/六[一艺]楼/,'六艺苑').replace('逸夫楼','逸夫图书楼').replace('后门','后校门').replace('正校门','正大门').replace('保安室','门卫室').replace('岗亭','门卫室').replace('风华苑喷泉','中庭喷泉').replace('文化墙','浮雕墙').replace('文化长廊','浮雕墙').replace('篮球场','综合球场').replace('高三操场','第二运动场').replace(/体育馆低层入口|底层公路|体育馆直路|体育馆下门|体育馆下层入口/,'体育馆底层入口').replace(/家属区旁公路|家属区公路|体育馆高层入口|体育馆公路|上下山公路/,'体育馆上山公路').replace(/操场台阶|远航楼台阶|远航楼旁台阶|操场楼梯/,'远航楼旁下行台阶').replace('球场连接处','运动场与球场连通处').replace(/小楼梯|小台阶|窄台阶|窄楼梯|近道|捷径/,'窄梯')
  const arr=q==='风华苑'?[byId.fountain,...[1,2,3,4].map(i=>byId['dorm'+i])]:q?places.slice().sort((a,b)=>(b.name===q)-(a.name===q)||Number(b.name.includes(q))-Number(a.name.includes(q))).filter(p=>(p.name+p.zone+categories[p.type][0]+p.id+p.desc+(guideNames[p.id]||'')+(otherNames[p.id]||'')).toLowerCase().includes(q)):['yuanzhi','ming','fountain','xiang','gate','guard','northgate','passage','relief','pavilion','courts','staff','ship','track1','steps','slope','shortcut','tracklink','fieldstairs','gymroad','gymentry'].map(k=>byId[k])
  floating.hidden=false;floating.className='glass'
  floating.innerHTML='<div class="muted" style="padding:6px 10px">'+(q?arr.length+' 个匹配地点':'常用地点')+'</div>'+arr.map(p=>row(p)).join('')
@@ -215,7 +231,7 @@ function showPopup(which){
  cancelAuto();hidePop()
  popup.className=which
  const about='<p>四川省绵阳中学创办于 1957 年。模型呈现剑门路西段 26 号本部的主园区和高三园区。</p><h3>建模依据与范围</h3><p>建筑布局以手绘图为底，结合用户提供的 720 云校园实景和公开图文绘制。从正门沿毓才路上行约 6.5 米，经六艺苑前台阶上升 2.4 米，经过风华苑前 1.5 米的宽石阶，再从山脚登高 '+RISE+' 米到达高三园区。第一运动场下设车库，入口在校门旁。子云亭花园高于综合球场约 3.1 米，校外家属区比第二运动场低约 12 米。窄梯从下方回头弯起，沿林坡经过休息平台，接到远翔楼下方的道路。另有一条上山公路途经体育馆高层入口和家属区旁的蓝色栏杆，通往远翔楼。第一运动场与综合球场在同一平台上，靠远航楼设下行台阶。高程、建筑尺寸、梯段数量与车库布局均为估算，不用于测量或导航。校徽采用用户提供的红色圆形图样。</p><p>本地模拟及导入快照仅用于可视化，未接入校方设备。页面不上传文件。</p><h3>参考资料</h3>'+link(panorama,'720 云 · 绵阳中学校园实景 VR')+[['CbhoF2wFugfSTL5i','正门与运动场'],['458XlZb9sP7QLwU3','风华苑鸟瞰'],['xzLtU8RXEW9g7guz','高三园区鸟瞰'],['XjLk5GeQbY6VC5ns','远翔楼'],['rBzs6SRJRtxVvuG5','六艺苑']].map(([id,t])=>link(panorama.split('=')[0]+'='+id,'720 云 · '+t)).join('')+references.map(([name,url])=>link(url,name)).join('')
- const help='<h3>自由行走</h3><p>点击「自由行走」或按 F，从当前地标附近进入校园。在全校鸟瞰中进入会从正门内出发。</p><p>WASD 移动（6 米/秒），按住 Shift 疾走（12 米/秒），空格跳跃，鼠标环视。按 V 切换第一、第三人称。按 Esc 释放鼠标，可在左上角切换起点。R 回到当前起点，F 返回三维地图。无法锁定鼠标时可按住拖动。手机使用左侧摇杆，右侧滑动环视。</p><h3>随身练习</h3><p>按 E 拿出笔和试卷，按 Q 换本，按 N 翻到下一题。直接点击纸上选项或按数字键 1 至 4 作答。做题中可继续行走，拖动画面环视。再按 E 收起并返回之前的视角。题目与封面为本项目原创。</p><h3>地图操作</h3><p>「全部标注」在三维全景上显示手绘图中的 '+atlasIds.length+' 个地点。点击标签，或直接点手绘地图上的红色地名，可定位到对应位置。</p><p>按住鼠标左键拖动旋转和俯仰，右键拖动平移，滚轮缩放。触屏可单指旋转、双指缩放，2D 模式下单指平移。</p><p>选择地标或楼体查看详情。按 / 搜索，按 Esc 收起面板。右侧方向标的红色端对应手绘图上方，点击可对齐。</p><p>底部视角可快速定位，巡游可自动切换。登山步道视角下可选择长阶、坡道接窄梯、窄梯和体育馆公路。沿体育馆公路可经过高层入口和家属区旁的弯道，支持双向漫游。</p><p>运行监测可切换模拟时刻，也可下载示例并导入带时间戳的温度、相对湿度和功率快照。</p>'
+ const help='<h3>天文台观星</h3><p>在远志楼详情里选择「天文台楼下」，进门左转，沿折返楼梯登顶。也可以选择「夜间观星」直接到观测室。白天按 T 切换夜景，走近目镜后按 T 观测。拖动寻星，滚轮或双指缩放，按 1–5 切换目标，H 隐藏操作栏，Esc 退出观测。</p><h3>自由行走</h3><p>点击「自由行走」或按 F，从当前地标附近进入校园。在全校鸟瞰中进入会从正门内出发。</p><p>WASD 移动（6 米/秒），按住 Shift 疾走（12 米/秒），空格跳跃，离地后再按一次空格后空翻。第三人称可看到完整翻转，第一人称保持视野平稳。鼠标环视。按 V 切换第一、第三人称。按 Esc 释放鼠标，可在左上角切换起点。R 回到当前起点，F 返回三维地图。无法锁定鼠标时可按住拖动。手机使用左侧摇杆，右侧滑动环视。</p><h3>室内参观</h3><p>沿楼梯到达各层，穿过走廊直接进出房间。楼栋详情可从楼下进入，起点菜单也可直接定位房间。六艺苑一层为校史馆和排练室，二层为画室和书法室，三层为音乐教室，四层为科技馆和金工教室。寝室窗后右侧是洗漱台，再往里靠近刷卡机按 C 或点击刷卡，再刷停水。楼层布局和设备尺寸根据视频与口述估算。</p><h3>随身练习</h3><p>按 E 拿出笔和试卷，按 Q 换本，按 N 翻到下一题。直接点击纸上选项或按数字键 1 至 4 作答。做题中可继续行走，拖动画面环视。再按 E 收起并返回之前的视角。题目与封面为本项目原创。</p><h3>地图操作</h3><p>「全部标注」在三维全景上显示手绘图中的 '+atlasIds.length+' 个地点。点击标签，或直接点手绘地图上的红色地名，可定位到对应位置。</p><p>按住鼠标左键拖动旋转和俯仰，右键拖动平移，滚轮缩放。触屏可单指旋转、双指缩放，2D 模式下单指平移。</p><p>选择地标或楼体查看详情。按 / 搜索，按 Esc 收起面板。右侧方向标的红色端对应手绘图上方，点击可对齐。</p><p>底部视角可快速定位，巡游可自动切换。登山步道视角下可选择长阶、坡道接窄梯、窄梯和体育馆公路。沿体育馆公路可经过高层入口和家属区旁的弯道，支持双向漫游。</p><p>运行监测可切换模拟时刻，也可下载示例并导入带时间戳的温度、相对湿度和功率快照。</p>'
  popup.innerHTML=heading(which==='guide'?'绵阳中学手绘地图':which==='help'?'操作指南':'项目与资料来源')+(which==='guide'?'<div class="paperMap"><img alt="用户提供的绵阳中学手绘图" src="'+guide+'">'+guideHotspots(byId)+'</div>':'<div class="padded">'+(which==='help'?help:about)+'</div>')
  popup.showModal();popup.scrollTop=0
 }
@@ -295,7 +311,8 @@ const roaming=installRoam(model,()=>{
 },()=>{model.request();refreshPins()})
 const actions={
  atlas:openAtlas,leaveAtlas,
- roam:roaming.begin,
+ climbTower:()=>roaming.begin('tower'),starVisit:()=>roaming.begin('stargaze',false),
+ roam:roaming.begin,speak:()=>roaming.begin('speech'),rightClass:()=>roaming.begin('right'),roomVisit:()=>roaming.begin(true),openHistory:()=>roaming.begin('history'),walkIn:()=>roaming.begin('entry'),
  shipfront:()=>framePlace(state.selected,'front'),shiproof:()=>framePlace(state.selected,'roof'),
  cutview:()=>choose(byId.garage),garage(){if(cut)go('track1');else choose(byId.garage)},
  close(){if(popup.open)popup.close();else closePanel()},
@@ -342,7 +359,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{if(e.target.id==='hour')setHour(Number(e.target.value))})
 $('#search').oninput=find;$('#search').onfocus=find;$('#search').onclick=find
 document.addEventListener('keydown',e=>{
- if(popup.open)return
+ if(popup.open||$('#campusPlay')?.open||$('#skyAtlas')?.open)return
  if(state.atlas&&['Escape','/'].includes(e.key)){leaveAtlas();if(e.key==='Escape')return}
  if(e.key==='Escape'){
   cancelAuto()
@@ -363,8 +380,30 @@ function jumpToPlace(){
  if(Object.hasOwn(byId,id)){
    choose(byId[id])
    if(mode==='front'||mode==='roof')side.querySelector('#ship'+mode)?.click()
+   const room=mode==='inside'&&(id==='ship'||roomKind(id))
+   const entrance=mode==='entry'&&(roomKind(id)||id==='art')
+   const preset=(id==='yuanzhi'&&['tower','dome','stargaze'].includes(mode))||(id==='art'&&Object.hasOwn(artRooms,mode))||
+    (id==='xiang'&&mode==='right')||(['stand1','stand2'].includes(id)&&mode==='speech')
+   if(room||entrance||preset){
+     // Let the initial map frame finish before switching to the walk renderer.
+     const path=location.hash
+     const enter=()=>{if(location.hash!==path)return
+      if(window.ready)roaming.begin(room?true:mode,false)
+      else requestAnimationFrame(enter)
+     }
+     requestAnimationFrame(enter)
+    }
  }
  else if(id==='overview')go('overview')
 }
 window.addEventListener('hashchange',jumpToPlace)
 jumpToPlace()
+// Shared invitations enter the gate. Specific building deep links retain
+// their own destination and can still join through the activities menu.
+if(hosted&&!location.hash&&[publicPath,publicPath+'/', '/'].includes(location.pathname)){
+ const enterShared=()=>{
+  if(!window.ready)return requestAnimationFrame(enterShared)
+  roaming.join()
+ }
+ requestAnimationFrame(enterShared)
+}

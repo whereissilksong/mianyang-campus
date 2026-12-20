@@ -32,7 +32,7 @@ function spatialIndex(root){
  const cells=new Map()
  let terrain=()=>-Infinity,ground
  function add(item){
-  if(item.top< -2||item.bottom>60)return
+  if(item.top< -2||item.bottom>95)return
   const x0=Math.floor((item.left-radius)/cell),x1=Math.floor((item.right+radius)/cell)
   const z0=Math.floor((item.near-radius)/cell),z1=Math.floor((item.far+radius)/cell)
   for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){
@@ -73,7 +73,7 @@ function spatialIndex(root){
    else mat.copy(o.matrixWorld)
    aabb.copy(geo.boundingBox).applyMatrix4(mat)
    const {min,max}=aabb
-   if(min.x>235||min.z>510||max.x< -235||max.z< -495||max.y< -2||min.y>60)continue
+   if(min.x>235||min.z>510||max.x< -235||max.z< -495||max.y< -2||min.y>95)continue
    const e=mat.elements
    if(box&&Math.abs(e[1])+Math.abs(e[9])+Math.abs(e[4])+Math.abs(e[6])<.00001){
     const l=Math.hypot(e[0],e[2]),w=Math.hypot(e[8],e[10])
@@ -270,7 +270,7 @@ export function createWalkWorld(root){
  function spawn(x,z,y){
   const h=floor(x,z,y+.62)
   if(!Number.isFinite(h)||Math.abs(h-y)>1.35||blocked(x,z,h+stepUp,h+height))return null
-  return {x,z,y:h,vy:0,grounded:true}
+  return {x,z,y:h,vy:0,grounded:true,jumps:0,flip:0}
  }
  function advance(p,dx,dz){
   const x=p.x+dx,z=p.z+dz
@@ -323,9 +323,19 @@ export function createWalkWorld(root){
   else p.y=y
  }
  function step(p,dx,dz,dt,jump=false){
-  if(jump&&p.grounded){p.vy=4.82;p.grounded=false}
+  // A second press is available once per actual take-off. Walking off
+  // a kerb does not recharge it. Integrate both impulses with the same
+  // head, foot and wall sweeps used by normal walking.
+  if(jump&&p.grounded){p.vy=4.82;p.grounded=false;p.jumps=1}
+  else if(jump&&p.jumps===1){
+   p.vy=5.42;p.jumps=2;p.flip=0
+  }
   const n=Math.max(1,Math.ceil(dt*90),Math.ceil(Math.hypot(dx,dz)/.069))
-  for(let i=0;i<n;i++)tick(p,dx/n,dz/n,dt/n)
+  for(let i=0;i<n;i++){
+   tick(p,dx/n,dz/n,dt/n)
+   if(p.grounded){p.jumps=0;p.flip=0}
+   else if(p.jumps===2)p.flip=Math.min(1,p.flip+dt/n/.67)
+  }
  }
  return {spawn,step,floor,blocked,cameraDistance,setLeaves(on){leaves=on}}
 }

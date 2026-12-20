@@ -1,3 +1,4 @@
+import {gateGround} from './back-slope.js'
 import {gymLocal} from './gym-access.js'
 import {gradeGym,gymJoin,lowerTurn,atCrossing} from './gym-route.js'
 // The two elevations are illustrative. Adjust the rise here after surveying.
@@ -26,10 +27,21 @@ export const legs=bends.slice(1).map(([u,v],j)=>{
  const end=miter(bends[j+2],u,v)
  return {theta,length,start,end,lo:Math.max(4.81,roadHalf*Math.abs(start)),hi:Math.max(4.81,roadHalf*Math.abs(end))}
 })
+// Approximate a parabolic transition at both ends of each straight.
+// The same stations drive the terrain, geometry and roaming camera.
+export const roadProfile=legs.map(({lo,hi,length},j)=>{
+ const run=length-lo-hi,blend=5,parts=3
+ const cuts=Array.from({length:parts+1},(_,i)=>blend*i/parts)
+ const stations=cuts.map(d=>[d,d*d/(2*blend)/(run-blend)])
+ return [...stations,...stations.slice().reverse().map(([d,t])=>[run-d,1-t])]
+  .map(([d,t])=>({d:lo+d,h:t*(roadLevels[j+1]-roadLevels[j])}))
+})
 export function roadGrade(i,t){
- const {lo,hi,length}=legs[i]
- const f=clamp((t*length-lo)/(length-lo-hi))
- return (roadLevels[i]-BASE-.5+f*(roadLevels[i+1]-roadLevels[i]))/RISE
+ const p=roadProfile[i],d=t*legs[i].length
+ let j=1
+ while(j<p.length-1&&p[j].d<d)j++
+ const a=p[j-1],b=p[j],h=a.h+(b.h-a.h)*clamp((d-a.d)/(b.d-a.d))
+ return (roadLevels[i]-BASE-.5+h)/RISE
 }
 // Only the bottom landing is shared with the switchback. At mid-slope
 // a pedestrian landing connects both runs on the way to the teaching block.
@@ -100,8 +112,35 @@ function mainSlope(u,v){
 }
 // Reference frame of field 2. The family housing is outside the school boundary.
 // The drop is estimated from the user's description of several storeys.
-export const FAMILY_DROP=12
+// The rear court is above the open lobby of 远翔楼. Approximate the rise
+// with 24 risers above the raised lobby floor. The family street stays put.
+export const UPPER_RAISE=4.6,UPPER_LEVEL=BASE+RISE+UPPER_RAISE
+export const FAMILY_DROP=12+UPPER_RAISE
 export const localHill=(l,c)=>[449+.97029573*l+.2419219*c,181-.2419219*l+.97029573*c]
+// The western perimeter lane gains the same height beside the blue fence.
+export const fieldLaneLift=c=>UPPER_RAISE*clamp((143-c)/56)
+function rearCourtLift(u,v,terrain){
+ if(v>540||u<55||u>830)return 0
+ const l=(u-449)*.97029573-(v-181)*.2419219,c=(u-449)*.2419219+(v-181)*.97029573
+ // Project onto the lobby and the two splayed wings, in metres.
+ const x=Math.abs(((u-465)*.76604444+(v-455)*.64278761)*.46)
+ const d=((u-465)*.64278761-(v-455)*.76604444)*.46
+ const rear=d-Math.max(0,x-9.2)*.42447482
+ const wing=smooth((x-7)/16)
+ const grade=clamp((rear-12.5+2.1*wing)/(8.2-4.45*wing))
+ // A narrower embankment keeps the footpath flat between the eastern
+ // wing and 逸馨楼. Beyond the end wall the two lanes descend separately.
+ const wingEnd=(l+50.77)*.85716+(c-269.7)*.51504
+ const end=clamp((wingEnd-132)/8)
+ const shelf=Math.max(end,clamp((rear-9.35)/.65))
+ const raised=grade+(shelf-grade)*smooth((l+1)/20)
+ const shop=clamp((112-l-.625*(c-317))/21)
+ const ramp=1-clamp(((c-326)-.46*(l-81))/54)
+ // Clear the coarse terrain grid below both wings. The masonry shelf
+ // carries the narrow path on the east, independently of the soil cut.
+ const clearance=terrain&&l>-99&&c>145?clamp(Math.max((rear-12.35)/1.5,(wingEnd-136)/3)):1
+ return Math.max(fieldLaneLift(c),UPPER_RAISE*raised*shop*ramp*clearance)*smooth((u-55)/20)*smooth((v+45)/45)*smooth((830-u)/74)
+}
 export const familyEdge=[[-376,-15],[-192,-15],[-153,76],[-116,87],[-116,224],[-374,224]].map(([l,c])=>localHill(l,c))
 export function familyDepth(u,v){
  const l=(u-449)*.97029573-(v-181)*.2419219,c=(u-449)*.2419219+(v-181)*.97029573
@@ -164,9 +203,11 @@ export function elevation(u,v,terrain=false){
   }
  }
  const depth=v<542&&u<418?familyDepth(u,v):-99
- const padDrop=FAMILY_DROP*smooth((depth+(terrain?7:0))/6)*smooth((u+36)/116)
- const original=hillside-cut-padDrop+COURT_STEPS*clamp((1133-v)/27)+mainSlope(u,v)+RISE*y*smooth((u+57)/136)*smooth((896-u)/113)*smooth((v+106)/138)
- return gradeGym(u,v,terrain,original)
+ const housing=smooth((depth+(terrain?7:0))/6)
+ const padDrop=(FAMILY_DROP-UPPER_RAISE)*housing*smooth((u+36)/116)
+ const court=rearCourtLift(u,v,terrain)*(1-housing)
+ const original=court+hillside-cut-padDrop+COURT_STEPS*clamp((1133-v)/27)+mainSlope(u,v)+RISE*y*smooth((u+57)/136)*smooth((896-u)/113)*smooth((v+106)/138)
+ return gradeGym(u,v,terrain,gateGround(u,v,BASE,original))
 }
 
 // The planted slopes must follow the triangles of terrain.js, including

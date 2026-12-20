@@ -39,30 +39,28 @@ const forecourt=local(gymDoor.x+6.2,-gymDoor.depth,-Math.PI)
 local(gymDoor.x,-gymDoor.depth,-Math.PI)
 const climb=local(gymDoor.x-6.2,-gymDoor.depth,-Math.PI)
 local(-3.9,-gymDoor.depth,-Math.PI)
-arc(-3.9,-gymDoor.depth-5.4,5.4,Math.PI/2,Math.PI*1.5-angle-14*rad,26)
-// Parallel to the blue fence, then blend into the upper forecourt. The last
-// section is level so it can join the existing paving without a raised lip.
+// The 720yun aerial view over the upper gardens shows the lane hugging
+// the red retaining wall up to the turn by the blue rail. The hidden part
+// of the hairpin is fitted to that line and the gym's upper entrance.
+const radius=6.94
+arc(-3.9,-gymDoor.depth-radius,radius,Math.PI/2,Math.PI*1.5-angle-14*rad,32)
 const {u,v}=points.at(-1)
-const z=v-(318-u)*Math.tan(14*rad)
-for(let i=1;i<=12;i++)point(u+(318-u)*i/12,v+(z-v)*i/12,-14*rad)
-const cubic=(a,b,c,d,t)=>a*(1-t)**3+3*b*t*(1-t)**2+3*c*t*t*(1-t)+d*t**3
-const slope=(a,b,c,d,t)=>(b-a)*(1-t)**2+2*(c-b)*t*(1-t)+(d-c)*t*t
-function curve(xCtrl,zCtrl,n){
- for(let i=1;i<=n;i++){
-  const t=i/n
-  point(cubic(...xCtrl,t),cubic(...zCtrl,t),Math.atan2(slope(...zCtrl,t),slope(...xCtrl,t)))
- }
-}
-curve([318,347,362,378],[z,z-29*Math.tan(14*rad),460.5,473.5],20)
-// Turn parallel to the existing upper road, tangent to the section between
-// (-128,294) and (-92,292) in the local frame of the upper playing field.
-const endV=497.23294782-(413.5-395.92718516)*.30917059
-curve([378,390,402,413.5],[473.5,483.25,endV+11.5*.30917059,endV],16)
+const capU=449-132*.97029573+235*.2419219
+const capV=v-(capU-u)*Math.tan(14*rad)
+export const returnStation=points.length-1
+for(let i=1;i<=34;i++)point(u+(capU-u)*i/34,v+(capV-v)*i/34,-14*rad)
 const length=points.at(-1).dist
+// Parabolic vertical transitions at the crossing, entrance and hilltop.
+// Keep the inside of the turn gentler than the straight climb.
+function transition(d,len,ease){
+ const x=clamp(d/len)*len
+ const area=x<ease?x*x/(2*ease):x>len-ease?len-ease-(len-x)**2/(2*ease):x-ease/2
+ return area/(len-ease)
+}
 for(const p of points){
  p.half=gymDoor.half+.78*clamp(1-p.dist/18)
- p.y=26.90+(gymDoor.level-26.90)*clamp(p.dist/forecourt)
-       +(42.51-gymDoor.level)*clamp((p.dist-climb)/(length-10.5-climb))
+ p.y=26.90+(gymDoor.level-26.90)*transition(p.dist,forecourt,3.8)
+       +(42.51-gymDoor.level)*transition(p.dist-climb,length-4.1-climb,6)
 }
 export const gymStations=points
 export const gymRoute=points.map(({u,v,y})=>[u,v,y])
@@ -87,16 +85,24 @@ export function gymClear(u,v,margin=0){
  return nearest(u,v).gap>margin
 }
 export function gradeGym(u,v,terrain,y){
- if(u<187||u>430||v<430||v>609)return y
+ if(u<138||u>430||v<419||v>609)return y
+ // Level a small service apron on the outside of the gym turn.
+ const l=(u-449)*.97029573-(v-181)*.2419219
+ const offset=(u-449)*.2419219+(v-181)*.97029573
+ if(l< -282&&offset>217&&offset<257){
+  const fit=smooth((-l-282)/9)*smooth((l+364)/14)*smooth((offset-217)/8)*smooth((257-offset)/10)
+  y+=fit*(Math.min(y,31.46)-y)
+ }
+ if(u<187)return y
  const road=nearest(u,v)
- const fade=1-smooth((road.dist-length+11)/6)
+ const fade=1-smooth((road.dist-length+5.5)/3.7)
  if(!terrain)return y+(road.y-.5-y)*(1-smooth((road.gap-.1)/3.1))*fade
  // Shape the inside bank between the approach and the returning road.
  // Blend the two roadside heights instead of leaving a ridge at the
  // boundary between their nearest-point regions.
  const x=unit*((u-207)*c+(v-554)*s),z=unit*(-(u-207)*s+(v-554)*c)
  if(x>-13&&x<50&&z<-23&&z>-76){
-  const returnZ=39+.94*x,run=Math.max(7,returnZ-24)
+  const returnZ=43+.94*x,run=Math.max(7,returnZ-24)
   const blend=clamp((-z-24)/run)
   const lo=gymDoor.level-.5-Math.max(0,x-10.6)*.14
   const hi=33.48+x*.166

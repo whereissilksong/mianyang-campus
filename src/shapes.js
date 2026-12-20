@@ -15,6 +15,18 @@ const types={
  ball:new T.SphereGeometry(.5,14,10),pedestal:new T.CylinderGeometry(.5,.31,1,20)
 }
 const materials={body:new T.MeshLambertMaterial(),windows:new T.MeshLambertMaterial(),leaves:new T.MeshLambertMaterial({flatShading:true}),back:new T.MeshLambertMaterial(),light:new T.MeshLambertMaterial()}
+// 子云亭的近景和俯视需要移走镜头前的枝叶。用每个实例的中心
+// 测试裁剪面，保留完整的树冠，避免切开空心网格。漫游不启用裁剪。
+materials.grove=materials.leaves.clone()
+materials.grove.onBeforeCompile=shader=>{
+ shader.vertexShader=shader.vertexShader.replace('#include <clipping_planes_vertex>',`
+  #if NUM_CLIPPING_PLANES > 0 && defined(USE_INSTANCING)
+   vClipPosition = -(modelViewMatrix * instanceMatrix[3]).xyz;
+  #else
+   #include <clipping_planes_vertex>
+  #endif
+ `)
+}
 export function twilight(on){
  materials.windows.emissive.set(on?'#d99e5c':'#000')
  materials.light.emissive.set(on?'#fff6bc':'#000')
@@ -43,7 +55,7 @@ export function submit(){
   const color=new T.Color()
   items.forEach(([mat,c],i)=>{obj.setMatrixAt(i,mat);obj.setColorAt(i,color.set(c))})
   obj.receiveShadow=m!=='back'; obj.castShadow=m!=='back'&&m!=='windows'&&m!=='light'
-  obj.userData.layer=m;root.add(obj)
+  obj.userData.layer=m==='grove'?'leaves':m;root.add(obj)
  }
  batches.clear()
 }
@@ -91,7 +103,8 @@ export function tree(u,v,size=1,kind='normal'){
  const ground=v>436&&v<739&&u>112&&u<638?bankHeight(u,v)-.13:elevation(u,v)
  const g=anchor(X(u),ground,Z(v),random()*360),c=kind==='gold'?pick(['#efb739','#f7ce46','#e5a139']):pick(leaves)
  const s=size*(.82+.36*random())
- box(g,'#755438',0,s*1.75,0,.47*s,3.5*s,.47*s,0,'leaves')
+ box(g,'#e6e2d1',0,s*.51,0,.47*s,1.02*s,.47*s,0,'leaves')
+ box(g,'#755438',0,s*2.26,0,.47*s,2.48*s,.47*s,0,'leaves')
  if(kind==='fir'){
    shape(g,'cone',pick(['#2b7357','#3f8959','#528a41']),0,4.35*s,0,3.7*s,7.6*s,3.7*s,0,'leaves')
    shape(g,'cone','#499253',0,6.6*s,0,2.65*s,5.5*s,2.65*s,0,'leaves')

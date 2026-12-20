@@ -68,7 +68,7 @@ function panels(g,kind,items){
 // Put the gold characters in the brick spandrels. For non-standard spacing
 // use an independent plane per letter and interrupt a stripe only if needed.
 function wall(g,width,floors,letters=[],bands=true,entryWidth=0){
- mortar(g,width,floors*storey)
+ if(!entryWidth)mortar(g,width,floors*storey)
  if(bands)for(let j=1;j<=floors;j++){
   const y=j*storey-.14
   const cross=entryWidth&&j===1?{x:0,size:entryWidth/1.06}:letters.find(t=>Math.abs(y-t.y)<t.size*.5+.11)
@@ -203,11 +203,7 @@ export function aviationEntry(g,width,floors){
   box(g,'#b7aca0',0,y*.5,z,landing,y,depth)
   box(g,'#efe7da',0,y+.007,z+depth*.5-.032,landing,.014,.056)
  }
- box(g,frame,0,1.768,.06,1.99,2.564,.12)
- for(const s of [-1,1]){
-  box(g,'#24455f',s*.47,1.632,.14,.846,2.134,.04,0,'windows')
-  box(g,alloy,s*.102,1.614,.189,.036,.482,.058)
- }
+ for(const s of [-1,1])box(g,frame,s*1.12,1.768,.06,.12,2.564,.12)
  box(g,'#315365',0,2.88,.14,1.814,.217,.04,0,'windows')
  box(g,'#c9d1d0',0,3.57,.735,w,.88,1.47)
  box(g,'#e5e9e4',0,4.047,.74,w+.08,.074,1.48)

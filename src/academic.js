@@ -1,3 +1,6 @@
+import {observatoryTower} from './observatory-tower.js'
+import {observatory} from './observatory.js'
+import {schoolWing,plaque} from './school-floors.js'
 import * as T from 'three'
 import {unit, X, Z} from './places.js'
 import {box, round, shape, anchor, texture, plane, root} from './shapes.js'
@@ -81,31 +84,10 @@ function terrace(g,w,d,cover){
  }
 }
 function ming(){
- // The entry stair towers cover different lengths on either side of the bend.
- const front=[null,[1.9,6.1],[.55,1.9],[6.5,4.55],[3.3,.55]]
- const rear=[undefined,[0,1],undefined,[.4,0]]
  blocks('ming',(g,w,d,n,i)=>{
   if(!i||i===5)return
-  const {count:N,step:b,first}=bays(w,3.7,front[i])
-  base(g,w,d,n*h,2.14)
-  back(g,w,d,n,h,rear[i])
-  for(let j=0;j<n;j++){
-   const y=j*h,z=d/2
-   box(g,ivory,0,y+.06,z-1.15,w,.21,2.55)
-   box(g,red,0,y+.28,z,w,.55,.28)
-   // The open blue balustrade sits in front of recessed classroom windows.
-   if(j)railing(g,0,y+.52,z,w)
-   for(let k=0;k<N;k++){
-    const x=first+(k+.5)*b
-    grid(g,x,y+1.91,z-2.03,b*.76,1.96,2,1,j%2?'#467488':'#39617c')
-    box(g,ivory,x,y+3.01,z,b-.18,.16,.25)
-   }
-  }
-  for(let k=0;k<=N;k++)box(g,red,first+k*b,n*h/2,d/2-.14,.38,n*h,.62)
-  for(const s of [-1,1]){
-   box(g,brick,s*(w/2-.19),n*h/2,0,.43,n*h,d)
-   if(i===2)for(let j=1;j<n;j++)box(g,ivory,s*w/2,j*h,0,.16,.16,d)
-  }
+  schoolWing(g,{id:'ming',w,d,n,pitch:h,ends:[[0,0],[1.92,6.6],[.46,1.91],[6.6,4.6],[3.4,.55]][i]})
+  roof(g,w,d,n*h)
  })
  const g=at(portal)
  // Full-depth opening through an extruded wall, with the stair landing visible inside.
@@ -161,7 +143,7 @@ function ming(){
 // The flight in the first-field aerial is flush with the north end of the
 // stand. Its axis follows the bleachers, three degrees off the library grid.
 // Dimensions along field X. Both the foot and the apron use this same cut.
-export const courtLanding={side:-64.5,back:61.31,top:68,widen:57,lower:54.5,foot:47.5,narrow:7.1,wide:10.6}
+export const courtLanding={side:-64.5,back:61.31,top:68,widen:57,lower:54.5,foot:47.5,narrow:7.1,wide:10.6,libraryTop:15.7}
 const fieldToOffice=at(office,0).invert().multiply(groundFrame)
 function edge(x,d){
  const p=new T.Vector3(x,0,courtLanding.side-d).applyMatrix4(fieldToOffice)
@@ -172,11 +154,14 @@ const [toe,zToe]=edge(courtLanding.foot,courtLanding.wide)
 const fraction=(16-zLip)/(zToe-zLip)
 export const landingEnd=lip+fraction*(toe-lip)
 function libraryTerrace(){
- const {side,back,top,widen,lower,foot,narrow,wide}=courtLanding
+ const {side,back,top,widen,lower,foot,narrow,wide,libraryTop}=courtLanding
  const frame=at(office,0)
  // One continuous, level surface underneath the library, observatory and
  // both wings. Clip its inside edge to the staircase and the stand itself.
- const rim=[[-46.5,16],[landingEnd,16],edge(widen,wide),edge(widen,narrow),
+ // Notch out the bend of the retaining wall for the transverse flight.
+ // The 2.5 m strip is the full width of the exposed half landing.
+ const rim=[[-46.5,16],[landingEnd,16],edge(lower,wide),edge(lower,libraryTop),
+  edge(widen,libraryTop),edge(widen,narrow),
   edge(top,narrow),edge(top,0),edge(back,0),edge(back,-90),
   [177,-14],[141,-49],[53,-49],[46,-32],[-46.5,-29]]
  const tile=texture(512,512,(c,w,h)=>{
@@ -216,7 +201,7 @@ function libraryTerrace(){
  function landing(a,b,width){
   fill(g,'#e1d7c8',-width/2,middle,-(a+b)/2,width,a-b)
  }
- function flight(a,b,width,high,low,tint){
+ function flight(g,a,b,width,high,low,tint){
   const n=15,run=(a-b)/n,rise=(high-low)/(n+1)
   for(let j=0;j<n;j++){
    const z=-a+(j+.5)*run,y=high-(j+1)*rise
@@ -231,47 +216,48 @@ function libraryTerrace(){
    box(g,blue,x,(high+low)/2+y,-(a+b)/2,.084,.084,Math.hypot(a-b,high-low),0,'body',0,Math.atan2(high-low,a-b)*180/Math.PI)
   }
  }
- flight(top,back,narrow,ridgePaving,middle,'#b7b4b3')
+ flight(g,top,back,narrow,ridgePaving,middle,'#b7b4b3')
  landing(back,widen,narrow)
  landing(widen,lower,wide)
- flight(lower,foot,wide,middle,APRON,'#dccbc0')
+ flight(g,lower,foot,wide,middle,APRON,'#dccbc0')
+ // Left from the landing goes directly to Yifu. The straight flight
+ // along the stand still serves the Yuanzhi courtyard.
+ const branch=anchor(widen,0,side,0,groundFrame)
+ flight(branch,libraryTop,wide,widen-lower,ridgePaving,middle,'#cfc2b6')
  function sideRail(x,a,b,y){
   railing(anchor(x,0,-(a+b)/2,90,g),0,y,0,a-b)
  }
  sideRail(-.115,back,lower,middle)
  sideRail(-narrow-.08,top,widen,ridgePaving)
  sideRail(.08,top,back,ridgePaving)
- sideRail(-wide-.08,widen,widen-(widen-foot)*fraction,ridgePaving)
+ sideRail(-wide-.08,lower,widen-(widen-foot)*fraction,ridgePaving)
+ for(const x of [lower-.08,widen+.08])
+  railing(g,-(wide+libraryTop)/2,ridgePaving,-x,libraryTop-wide)
  railing(g,-(narrow+wide)/2,ridgePaving,-widen-.08,wide-narrow)
 }
 function yuanZhi(){
  blocks('yuanzhi',(g,w,d,n,i)=>{
   if(i===2)return
-  base(g,w,d,h*n,2.75)
-  const {count:N,step:b,first}=bays(w,8.5,i?[5.65,4.2]:[4.2,5.2])
-  back(g,w,d,n,h,i?[0,4.35]:[4.35,0])
-  for(let j=0;j<n;j++){
-   const y=j*h
-   box(g,ivory,0,y+.01,5.59,w,.23,3.27)
-   box(g,'#eeceb2',0,y+1.79,4.26,w,3.34,.19)
-   // Keep the parapet continuous all the way to the observatory stair.
-   if(j){
-    box(g,red,0,y+.48,7.09,w,1.04,.36)
-    box(g,ivory,0,y+1.07,7.17,w,.081,.41)
-   }
-   for(let k=0;k<N;k++){
-    const x=first+(k+.5)*b
-    grid(g,x-.24,y+1.87,4.41,b*.57,1.77,4,1,j%2?'#386476':'#37617a')
-    box(g,dark,x+b*.33,y+1.31,4.56,1.27,2.49,.21)
-    box(g,'#476575',x+b*.33,y+1.92,4.72,.74,.82,.12)
-    box(g,brick,x-b*.447,y+1.76,4.7,.46,3.52,.78)
-    if((k+j)%3===0)box(g,'#c63124',x-b*.36,y+1.87,4.53,.59,.9,.1)
-    if(j)box(g,brick,x,y+.53,7.29,b*.68,1.13,.2)
-    else box(g,red,x-b/2,1.73,6.72,.54,3.48,.54)
-   }
-  }
+  // Trim the tips beside the independent observatory. At the opposite
+  // ends, put both stair flights behind the projecting red brick face.
   const s=i?1:-1
-  box(g,brick,s*(w*.5-2.1),10.9,0,4.2,21.96,14.97)
+  g=anchor(2*s,0,0,0,g);w-=4
+  const width=4.2,x=s*(w-width)/2,edge=s*(w/2-width)
+  const {start,front,y0}=schoolWing(g,{id:'yuanzhi',w,d,n,pitch:h,x,half:width/2-.3,
+   towerEnd:s,door:edge-s*1.65,ends:i?[2.2,width]:[width,2.2]})
+  roof(g,w,d,n*h)
+  // Leave the tower open to the gallery on each floor, but close the
+  // courtyard face, outer side, back and roof without filling the stair.
+  const depth=d+.97,face=depth/2
+  for(const sign of [-1,1])box(g,brick,x,10.9,sign*(face-.12),width,21.96,.24)
+  box(g,brick,s*(w/2-.12),10.9,0,.24,21.96,depth-.48)
+  box(g,brick,edge+s*.12,10.9,(start-face)/2,.24,21.96,face+start)
+  box(g,brick,edge+s*.12,10.9,front,.24,21.96,.97)
+  box(g,brick,x,21.58,0,width,1,depth)
+  for(let j=0;j<n;j++){
+   box(g,ivory,edge+s*.12,y0+(j+1)*h-.25,(start+front)/2,.24,.5,front-start)
+   plaque(g,i?'楼梯 →':'← 楼梯',edge-s*1.08,y0+j*h+2.99,start+.09,.86)
+  }
   if(i)characters(g,'远志楼',w*.5-2.13,14.86,7.56,2.99,11.21,true)
   const t=anchor(s*(w*.5-3.6),0,-2,0,g)
   box(t,brick,0,22.6,0,6.3,2.99,7.33)
@@ -279,35 +265,7 @@ function yuanZhi(){
   grid(t,0,22.49,3.81,3.92,1.51,3)
   for(const x of [-1.62,1.62])box(t,ivory,x,23.65,3.96,1.18,.09,.61)
  })
- const e=at(elbow)
- box(e,brick,0,10.7,1,9.54,21.6,16.55)
- const stair=anchor(0,0,6,0,e)
- for(const s of [-1,1])box(stair,red,s*3.68,10.87,2.09,2.86,21.77,5.3,s*27)
- box(stair,red,0,10.98,3.52,5.44,22,3.97)
- for(let j=0;j<6;j++){
-  const y=j*h
-  box(stair,ivory,0,y+.15,5.53,5.53,.19,.22)
-  grid(stair,0,y+1.93,5.62,4.09,j?2.45:3.11,5,2,j?'#567588':'#214453')
-  for(const s of [-1,1])box(stair,ivory,s*3.7,y+.15,4.95,2.7,.19,.24,s*28)
- }
- roof(e,9.7,16.6,21.66,1)
- // Observatory drum and metal hemisphere are separate from the polygonal stair core.
- const a=anchor(0,21.74,.85,0,e)
- round(a,brick,0,1.41,0,9.74,3.2)
- round(a,dark,0,2.4,0,9.8,.85)
- for(let k=0;k<24;k++){
-  const seg=anchor(0,0,0,15*k,a)
-  box(seg,k%2?'#374957':'#4c6172',0,2.41,4.87,1.19,.68,.11,0,'windows')
-  box(seg,red,.62,2.41,4.84,.12,.93,.16)
- }
- round(a,ivory,0,3,0,9.92,.33)
- const r=4.52
- solid(a,new T.SphereGeometry(r,48,22,0,2*Math.PI,0,Math.PI/2),'#cbd9e3',0,3.14,0)
- for(let i=0;i<8;i++){
-  const seg=anchor(0,0,0,i*22.5,a)
-  solid(seg,new T.TorusGeometry(r,.035,4,36,Math.PI),'#91a4ae',0,3.14,0)
- }
- for(const s of [-1,1])solid(a,new T.TorusGeometry(4.54,.086,6,44,Math.PI),'#768892',0,3.14,s*.58)
+ observatory(observatoryTower(at(elbow)))
  const fore=anchor(116,0,-8,0,at(office,ridgePaving))
  box(fore,ivory,0,.21,0,34,.42,11)
  box(fore,'#739d45',0,.49,0,33.65,.32,10.65,0,'leaves')

@@ -16,7 +16,7 @@ export const upperLayout={
  xiang:{
   u:465,v:455,size:148,height:28.7,
   parts:[lobby,teachingWing(-1),teachingWing(1)],
-  desc:'远翔楼的两翼沿山顶平台展开。长阶正对双柱架空门厅，弧形立面两侧设交叉撑，上方是敞开的顶层回廊。'
+  desc:'登山长阶正对远翔楼。门厅内向左或向右下四级小阶可到高三教室，沿走廊走到各翼中部可上楼，三至五层有中央走廊。直走上 24 级台阶可到第二运动场。内部连通方式和房间数量按楼体估算。'
  },
  gym:{
   u:207,v:554,size:91,base:lowerLevel,height:22.6,parts:[[207,554,92,68,gymAngle,3,'gym']],

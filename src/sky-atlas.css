@@ -1,0 +1,73 @@
+#skyAtlas{
+ position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
+ margin:0;padding:0;overflow:hidden;border:0;border-radius:0;box-shadow:none;
+ background:#060b1c;color:#f8faff;user-select:none;touch-action:none;
+ --rim:max(24px,env(safe-area-inset-left));--line:#d1ecff33;--ice:#91d8ff
+}
+#skyAtlas::backdrop{background:#060b1c}
+#skyAtlas .skyView,#skyAtlas .skyShade{position:absolute;inset:0;width:100%;height:100%;outline:0}
+#skyAtlas .skyView{cursor:grab;touch-action:none}
+#skyAtlas .skyView:active{cursor:grabbing}
+#skyAtlas .skyShade{pointer-events:none;background:radial-gradient(ellipse farthest-corner,#02061300 44%,#03071532 68%,#01030dd9 100%),linear-gradient(#02071657,transparent 22%,transparent 75%,#030614b8)}
+#skyAtlas button{display:inline-flex;align-items:center;justify-content:center;color:inherit;outline-offset:2px;cursor:pointer;transition:color .18s,background .18s}
+#skyAtlas button:focus-visible{outline:2px solid var(--ice)}
+#skyAtlas button:hover{color:var(--ice);background-color:#bde4ff16}
+#skyAtlas .skyBrand,#skyAtlas .skyExit,#skyAtlas .skyRestore{position:absolute;display:flex;align-items:center;top:max(23px,env(safe-area-inset-top))}
+#skyAtlas .skyBrand{left:var(--rim);gap:13px;letter-spacing:2px;font-size:18px;line-height:1.4;font-weight:650;text-shadow:0 1px 6px #000}
+#skyAtlas .skyBrand i{color:var(--ice)}
+#skyAtlas .skyBrand svg{width:38px;height:38px;stroke-width:1.2}
+#skyAtlas .skyBrand small{display:block;font-size:11px;color:#bdcfe5;font-weight:400;letter-spacing:1.15px;margin-top:4px}
+#skyAtlas .skyExit,#skyAtlas .skyRestore{right:max(var(--rim),env(safe-area-inset-right));gap:10px}
+#skyAtlas .skyExit button,#skyAtlas .skyRestore,#skyAtlas .skyList,#skyAtlas .skyZoom{background:#10182eab;border:1px solid var(--line);backdrop-filter:blur(16px);box-shadow:0 4px 20px #0305163b}
+#skyAtlas .skyExit button,#skyAtlas .skyRestore{border-radius:24px;height:43px;min-width:43px}
+#skyAtlas [data-sky="leave"]{padding:0 18px 0 13px;font-size:14px}
+#skyAtlas .skyZoom{position:absolute;right:max(var(--rim),env(safe-area-inset-right));top:50%;transform:translateY(-50%);display:grid;justify-items:center;border-radius:25px;overflow:hidden;padding:1px 0}
+#skyAtlas .skyZoom button{width:46px;height:45px}
+#skyAtlas .skyZoom output{pointer-events:none;font:600 13px/22px 'Segoe UI',sans-serif;color:var(--ice);font-variant-numeric:tabular-nums}
+#skyAtlas .skyZoom button:last-child{border-top:1px solid var(--line)}
+#skyAtlas .skyFinder{position:absolute;bottom:max(25px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}
+#skyAtlas .skyHints{font-size:12px;letter-spacing:1.3px;margin-bottom:12px;text-shadow:0 1px 5px #0008;color:#d8e6f7;pointer-events:none}
+#skyAtlas .skyHints span:last-child{display:none}
+#skyAtlas .skyList{display:flex;border-radius:48px;gap:3px;padding:5px}
+#skyAtlas .skyList button{padding:7px 17px 7px 9px;gap:9px;font-size:14px;letter-spacing:.7px;border-radius:36px;color:#d8e7f9}
+#skyAtlas .skyList canvas{border-radius:50%;width:34px;height:34px;box-shadow:0 0 0 1px #e7f3ff38}
+#skyAtlas .skyList [aria-pressed=true]{color:white;background:linear-gradient(135deg,#83c6ff3b,#9cb4ff24);box-shadow:inset 0 0 0 1px #9fd0ff80;font-weight:600}
+#skyAtlas .skyList [aria-pressed=true] canvas{box-shadow:0 0 0 1px var(--ice),0 0 9px #73bcff46}
+#skyAtlas .skyRestore,#skyAtlas.skyClean :is(.skyBrand,.skyExit,.skyZoom,.skyFinder){display:none}
+#skyAtlas.skyClean .skyRestore{display:inline-flex;opacity:.5}
+#skyAtlas.skyClean .skyShade{background:radial-gradient(ellipse farthest-corner,transparent 52%,#0007158a 100%)}
+@media (pointer:coarse){
+ #skyAtlas .skyHints span:first-child{display:none}
+ #skyAtlas .skyHints span:last-child{display:inline}
+}
+@media (max-width:710px){
+ #skyAtlas{--rim:max(12px,env(safe-area-inset-left))}
+ #skyAtlas .skyBrand,#skyAtlas .skyExit,#skyAtlas .skyRestore{top:max(15px,env(safe-area-inset-top))}
+ #skyAtlas .skyBrand{gap:8px;font-size:16px}
+ #skyAtlas .skyBrand small{font-size:10px;letter-spacing:.4px;margin-top:3px}
+ #skyAtlas .skyBrand svg{width:29px;height:29px}
+ #skyAtlas .skyExit{gap:6px}
+ #skyAtlas .skyExit button,#skyAtlas .skyRestore{min-width:40px;height:40px}
+ #skyAtlas [data-sky="leave"]{padding:0 10px;font-size:12px;gap:4px}
+ #skyAtlas .skyZoom{top:auto;bottom:max(157px,calc(env(safe-area-inset-bottom) + 134px));transform:none}
+ #skyAtlas .skyZoom button{width:39px;height:39px}
+ #skyAtlas .skyZoom output{font-size:11px}
+ #skyAtlas .skyList{border-radius:24px;gap:1px;width:min(445px,calc(100vw - 22px));justify-content:space-evenly}
+ #skyAtlas .skyList button{flex:1 1 0;flex-direction:column;font-size:clamp(10px,3vw,13px);letter-spacing:0;gap:5px;border-radius:19px;padding:8px 1px 5px}
+ #skyAtlas .skyList canvas{width:31px;height:31px}
+ #skyAtlas .skyHints{font-size:11px;letter-spacing:.5px}
+}
+@media (max-height:520px){
+ #skyAtlas{--rim:max(12px,env(safe-area-inset-left))}
+ #skyAtlas .skyBrand,#skyAtlas .skyExit,#skyAtlas .skyRestore{top:max(10px,env(safe-area-inset-top))}
+ #skyAtlas .skyFinder{bottom:max(8px,env(safe-area-inset-bottom))}
+ #skyAtlas .skyZoom{top:50%;bottom:auto;transform:translateY(-50%)}
+ #skyAtlas .skyHints{display:none}
+ #skyAtlas .skyList button{font-size:12px;padding:5px 12px 5px 5px}
+ #skyAtlas .skyList canvas{width:28px;height:28px}
+ #skyAtlas .skyZoom button{width:37px;height:36px}
+}
+@media (max-height:520px) and (max-width:710px){
+ #skyAtlas .skyList button{font-size:11px;padding:3px 1px}
+}
+

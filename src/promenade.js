@@ -1,32 +1,34 @@
 import * as T from 'three'
 import {approach,elevation,nearest,clamp} from './hill.js'
-import {root,anchor,box,round,shape,texture} from './shapes.js'
+import {root,anchor,box,round,shape} from './shapes.js'
 import {X,Z,unit,rad} from './places.js'
 import {fieldStairs} from './field-stairs.js'
 import {reliefWalk} from './relief.js'
-import {projectPaving,walkwayMaterial,pathFoundations,westMouth,westWidth,eastMouth,eastWidth,eastAngle,eastTurn} from './paving.js'
+import {granitePaving,pavingRepeat,projectPaving,walkwayMaterial,pathFoundations,westMouth,westWidth,eastMouth,eastWidth,eastAngle,eastTurn} from './paving.js'
 
-// Only the main avenue has a longitudinal inlay.
+// Keep the red insert a constant width through the entrance flare, bends
+// and forecourt. Extra pavers on the sides are cropped to each cross section.
+const avenueColumns=18,avenueSpan=avenueColumns*.9
 function avenuePaving(){
- const map=texture(1024,512,(c,W,H)=>{
-  c.fillStyle='#c7b8ae';c.fillRect(0,0,W,H)
-  const nx=16
-  for(let j=0;j<10;j++)for(let i=0;i<nx;i++){
-   c.fillStyle=['#e1d4c9','#e5d8cd','#e8ded2'][(i*7+j*19+i*j)%3]
-   c.fillRect(i*W/nx+.6,j*H/10+.7,W/nx-1.2,H/10-1.4)
+ return granitePaving(avenueColumns,(c,w,h)=>{
+  const scale=w/avenueSpan
+  c.fillStyle='#783f3b'
+  c.fillRect(w/2-.167*scale,0,.334*scale,h)
+  c.fillStyle='#9e4841'
+  c.fillRect(w/2-.151*scale,0,.302*scale,h)
+  for(const side of [-1,1]){
+   c.save()
+   c.translate(w/2+side*3.15*scale,h/2)
+   c.rotate(Math.PI/4)
+   c.fillStyle='#7d3d38'
+   c.fillRect(-.30*scale,-.30*scale,.60*scale,.60*scale)
+   c.fillStyle='#a34940'
+   c.fillRect(-.286*scale,-.286*scale,.572*scale,.572*scale)
+   c.restore()
   }
-  for(const x of [0,1]){
-   c.fillStyle='#f9f2df';c.fillRect(x?W-23:0,0,23,H)
-   c.fillStyle='#b4a692';c.fillRect(x?W-27:23,0,4,H)
-  }
-  c.fillStyle='#b57360';c.fillRect(W/2-6,0,12,H)
-  for(const x of [155,869]){
-   c.save();c.translate(x,H*.5);c.rotate(Math.PI/4)
-   c.fillRect(-19,-19,38,38);c.restore()
-  }
+  c.fillStyle='#61292969'
+  for(let y=0;y<h;y+=h/6)c.fillRect(w/2-.165*scale,y,.33*scale,1.1)
  })
- map.wrapT=T.RepeatWrapping
- return new T.MeshLambertMaterial({map,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})
 }
 const avenues=[
  [approach.slice(0,7),[3.68,3.69,10.34,12.56,12.93,13.4,14]],
@@ -79,7 +81,10 @@ function buildRoad(foundations,path,width,material,lift=.079,landing,rightEdge){
     }
     if(rightEdge&&j===cols)rightEdge.push(new T.Vector3(X(v.x),y,Z(v.y)))
     verts.push(X(v.x),y,Z(v.y))
-    if(!tiled)uv.push(j/cols,(length+t*dist)/5.46)
+    if(!tiled){
+     const span=width[i]+(width[i+1]-width[i])*t
+     uv.push(.5+(j/cols-.5)*span/avenueSpan,(length+t*dist)/pavingRepeat)
+    }
     if((i||k)&&j)idx.push(index-cols-2,index-1,index,index-cols-2,index,index-cols-1)
    }
   }
@@ -87,13 +92,25 @@ function buildRoad(foundations,path,width,material,lift=.079,landing,rightEdge){
  }
  const geometry=new T.BufferGeometry()
  geometry.setIndex(idx);geometry.setAttribute('position',new T.Float32BufferAttribute(verts,3))
- if(tiled)projectPaving(geometry)
- else geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ projectPaving(geometry)
  geometry.computeVertexNormals()
- const mesh=new T.Mesh(geometry,material)
+ const mesh=new T.Mesh(geometry,walkwayMaterial())
  mesh.name=tiled?'pedestrianWalk':'mainAvenue'
  foundations.add(geometry,cols)
  mesh.receiveShadow=true;root.add(mesh)
+ if(!tiled){
+  // Reuse the exact surface and triangle indices for the narrow red inlay.
+  // Its station coordinates bend with the path without skewing the granite
+  // or introducing a second collision surface along the red course.
+  const lines=new T.BufferGeometry()
+  lines.setIndex(geometry.index)
+  for(const key of ['position','normal'])lines.setAttribute(key,geometry.attributes[key])
+  lines.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  const mark=new T.Mesh(lines,material)
+  mark.name='avenueInlay'
+  mark.userData.noWalk=mark.receiveShadow=true
+  root.add(mark)
+ }
 }
 function raisedGarden(){
  const ledge=8.9,low=5.8,stone='#ddcbb7',trim='#f6e9d6'

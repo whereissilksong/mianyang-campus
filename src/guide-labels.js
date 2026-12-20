@@ -14,7 +14,8 @@ export const guidePoints=[
 ]
 export const guideNames=Object.fromEntries(guidePoints.map(([id,,,label])=>[id,label]))
 export const otherNames={
- stand1:'第一运动场看台 操场看台 观礼台 主席台',stand2:'第二运动场看台 操场看台 观礼台 主席台',
+ stand1:'第一运动场看台 操场看台 观礼台 第一操场主席台 演讲台',stand2:'第二运动场看台 操场看台 观礼台 第二操场主席台 高三主席台 演讲台',
+ xiang:'高三教室 高三校区教学楼 远翔楼教室 高三教学楼',
  northgate:'绵中中门（高三校区） 高三校区中门 高三园区中门',staff:'家属区 教职工公寓',canteen:'高三食堂',
  dorm5:'航空宿舍 惠风园',annex:'通用教室',service:'校园服务中心',hillparking:'高三校区停车场 高三园区停车场',
  yiqing:'高三宿舍 高三生活区',yiyuan:'高三宿舍 高三生活区',yixin:'高三宿舍 高三生活区'

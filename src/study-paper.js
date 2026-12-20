@@ -80,7 +80,7 @@ export function drawCover(c,b,index){
  text(mark,151,302,index===3?71:87,accent,900,'center',194)
  block(0,444,300,102,'#f9f5eb')
  text(index?'数学':'单项选择题',146,474,24,base,800,'center')
- text('原创练习    /    05 题',146,510,15,color,600,'center')
+ text('原创练习    /    0'+b.questions.length+' 题',146,510,15,color,600,'center')
  shade(272,28,'#00000000','#120d2a55')
  shade(0,9,'#ffffff38','#ffffff00')
 }
@@ -93,10 +93,10 @@ export function drawSheet(c,b,page,picked){
  shade(0,28,'#50361944','#65451c00')
  block(36,29,6,23,color)
  text(title,52,41,22,color,700)
- text('数学     /     '+number+' / 05',500,42,17,color,600,'right')
+ text('数学     /     '+number+' / 0'+questions.length,500,42,17,color,600,'right')
  block(37,69,464,2,color)
  text('单项选择题',38,95,16,'#797673',600)
- text('每题 5 分',504,95,15,'#797673',400,'right')
+ text(questions.length===8?'连对加分':'每题 5 分',504,95,15,'#797673',400,'right')
  lines(number+'.  '+q,39,139,23,34,465,ink,600)
  for(let i=0;i<4;i++){
   const [x,y,w,h]=optionRect(i),selected=i===picked,correct=picked!=null&&answer===i

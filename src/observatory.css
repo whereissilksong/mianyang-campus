@@ -1,0 +1,19 @@
+#domeBar{
+ position:absolute;display:flex;align-items:center;gap:7px;justify-content:center;
+ left:50%;transform:translateX(-50%);bottom:calc(var(--edge) + 70px);
+ background:#102039ed;border:1px solid #a8d0ff42;border-radius:16px;padding:6px;
+ box-shadow:0 6px 25px #04101f44;color:#eff5ff;white-space:nowrap;
+}
+#domeBar button{font-size:14px;display:flex;align-items:center;justify-content:center;gap:7px;border-radius:11px;min-height:41px;padding:0 14px;font-weight:600;color:inherit;background:#213955}
+#domeBar #useScope,#domeBar #switchSky[data-night=false]{background:#ffdea0;color:#392608}
+#domeBar [hidden],#domeBar[hidden],#domeBar #useScope[hidden],.reading #domeBar,#roamHud[data-activity] #domeBar{display:none}
+#domeBar kbd{background:#422d0e;color:#ffe4ae;height:22px;width:22px;border:0}
+#domeBar button:hover{filter:brightness(1.13)}
+#scopeHint{font-size:13px;padding:0 9px 0 5px}
+body:has(#domeBar:not([hidden])) #playToast,body:has(#skyAtlas[open]) #playToast{display:none}
+@media(max-width:740px),(pointer:coarse){
+ #domeBar{bottom:calc(150px + env(safe-area-inset-bottom))}
+ #domeBar button{font-size:13px;padding:0 10px}
+ #domeBar kbd{display:none}
+}
+@media(max-height:470px){#domeBar{bottom:14px}}

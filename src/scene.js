@@ -1,6 +1,9 @@
+import {observationSky} from './observatory-sky.js'
 import {roamRenderer} from './roam-render.js'
 import {createStudy} from './study.js'
 import {createStudent} from './student.js'
+import {updateFurniture} from './school-floors.js'
+import {spray} from './shower.js'
 import {createWalkWorld} from './walk-world.js'
 import {passagePath,passageWalk} from './qixin-walk.js'
 import {gymDrive} from './gym-drive.js'
@@ -33,6 +36,7 @@ export function createScene(canvas,events){
  scene.background=new T.Color('#dfedf3')
  scene.add(sun,sky,root)
  landscape();buildings();landmarks();submit()
+ const observatorySky=observationSky(scene)
  // A large camera near distance used to cut the ground clean away below
  // the shops and leave sky-coloured holes across neighbouring roads.
  // Cut back foreground walls and vegetation only, keeping the continuous
@@ -106,17 +110,18 @@ export function createScene(canvas,events){
    request()
  }
  const walker=new T.PerspectiveCamera(65,1,.07,1300)
- let free=false,world,culling,student,study,updateWalk
+ let free=false,world,culling,student,study,updateWalk,activities
  let arm=3.35,armTime=0,slowFrames=0,scale=1
  function follow(now){
    if(!student){
     student=createStudent()
-    scene.add(student.root)
    }
+   const targetScene=scene,physics=world
+   if(student.root.parent!==targetScene)targetScene.add(student.root)
    const a=eye.yaw*rad,b=T.MathUtils.clamp((eye.pitch*.78-14)*rad,-1.37,1.05)
    const dx=Math.sin(a)*Math.cos(b),dy=-Math.sin(b),dz=Math.cos(a)*Math.cos(b)
    const target=eye.y-.19
-   const safe=world.cameraDistance(eye.x,target,eye.z,dx,dy,dz,3.35)
+   const safe=physics.cameraDistance(eye.x,target,eye.z,dx,dy,dz,3.35)
    const dt=Math.max(0,Math.min(.1,(now-armTime)*.001))
    // Shorten immediately against walls. Ease only on the way back out.
    arm=(!armTime||eye.reset||safe<=arm)?safe:arm+(safe-arm)*(1-Math.exp(-12*dt))
@@ -124,8 +129,8 @@ export function createScene(canvas,events){
    if(safe-arm>.007)request()
    student.root.visible=arm>.86
    student.root.position.set(eye.x,eye.feet,eye.z)
-   student.root.rotation.y=a
-   if(student.root.visible)student.pose({...eye,pitch:eye.pitch*rad,floor:world.floor})
+   student.root.rotation.y=eye.bodyYaw*rad
+   if(student.root.visible)student.pose({...eye,pitch:eye.bodyPitch*rad,floor:physics.floor})
    walker.position.set(eye.x+dx*arm,target+dy*arm,eye.z+dz*arm)
    walker.rotation.set(b,a,0,'YXZ')
  }
@@ -166,7 +171,9 @@ export function createScene(canvas,events){
       walker.rotation.set((eye.pitch+lookY)*rad,(eye.yaw+lookX)*rad,0,'YXZ')
      }
      walker.updateProjectionMatrix()
-     if(free)culling.update(walker)
+     if(free){culling.update(walker);updateFurniture(scene,walker);spray(scene,eye.flow,now)}
+     if(free)activities?.frame(walker,eye,now,world.floor)
+     observatorySky.draw(walker)
      renderer.render(scene,walker)
      if(free&&eye.study){
       study??=createStudy()
@@ -187,6 +194,7 @@ export function createScene(canvas,events){
    camera.lookAt(x,y,z)
    Object.assign(camera,{left:-span/2,right:span/2,top:span*H/W/2,bottom:-span*H/W/2})
    camera.updateProjectionMatrix();camera.updateMatrixWorld()
+   observatorySky.draw(null)
    renderer.render(scene,camera)
    events.draw(pose,project,W,H,isFlat)
  }
@@ -196,6 +204,7 @@ export function createScene(canvas,events){
     // Sample input immediately before drawing, including all mouse deltas
     // accumulated since the last frame. No separate animation-frame queue.
     eye=updateWalk(now)
+    eye.wave=activities?.waveProgress(now)??0
     if(eye.moving&&eye.dt>0){
      slowFrames=eye.dt>.023?slowFrames+1:Math.max(0,slowFrames-1)
      if(slowFrames>19&&scale>.72){
@@ -251,6 +260,7 @@ export function createScene(canvas,events){
    if(face&&p.id==='hillshop')frontDepth=11
    if(entrance)frontDepth=11
    if(face&&['dorm3','dorm4'].includes(p.id))frontDepth=9.5
+   if(p.id==='pavilion')frontDepth=isFlat||roof?4.2:7
  }
  function pick(x,y){
    ray.setFromCamera({x:x*2/W-1,y:1-y*2/H},eye?walker:camera)
@@ -324,6 +334,7 @@ export function createScene(canvas,events){
    zoom(Math.exp(T.MathUtils.clamp(e.deltaY*(e.deltaMode?.039:.0012),-.38,.38)),e.clientX-r.left,e.clientY-r.top)
  },{passive:false})
  function night(on){
+   observatorySky.light(on);renderer.shadowMap.needsUpdate=true
    twilight(on);sun.intensity=on?.48:2.48;sky.intensity=on?.92:1.75
    sun.color.set(on?'#94aeff':'#fff5e5');sky.color.set(on?'#789ac9':'#f3fcff')
    scene.background.set(on?'#25354e':'#dfedf3');request()
@@ -348,6 +359,7 @@ export function createScene(canvas,events){
    },
    align(){fly({...pose,yaw:0},530)},
    move(u,v){fly({...pose,x:X(u),z:Z(v),y:elevation(u,v)+8,span:Math.min(pose.span,280)})},
+   attachPlay(factory){activities=factory(scene,request);return activities},
    startFree(leaves,update){
     transition=null;frontDepth=0;pointers.clear();drag=null
     world??=createWalkWorld(root)
@@ -361,7 +373,7 @@ export function createScene(canvas,events){
    studyHit(u,v){return study?.hit(u,v)??-1},
    endFree(){
     if(student)student.root.visible=false
-    culling.restore();updateWalk=null
+    culling.restore();updateFurniture(scene);spray(scene);updateWalk=null
     free=false;eye=null;fov=65;lookX=lookY=0;resize()
    },
    stopHike(){eye=null;lookX=lookY=0;fov=65;positionDot.visible=false;request()},

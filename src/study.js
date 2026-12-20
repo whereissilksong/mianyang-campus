@@ -95,9 +95,10 @@ export function createStudy(){
  box(clip,'#3c4553',275,292,7,44,7,3)
  const thumb=leftHand(rig),hand=writingHand(right)
  const ray=new T.Raycaster(),point=new T.Vector2()
- let lastBook=-1,lastPage=-1,lastPick,opened=0,writing=0,turn=0
+ let lastExam,lastBook=-1,lastPage=-1,lastPick,opened=0,writing=0,turn=0
  function draw(renderer,w,h,state,now){
-  const {book,page,pick,phase,speed}=state,b=books[book]
+  const {book,page,pick,phase,speed}=state,b=state.exam||books[book]
+  if(state.exam!==lastExam){lastExam=state.exam;lastBook=-1;lastPage=-1;writing=0}
   if(state.opened!==opened){opened=state.opened;writing=0}
   if(book!==lastBook){
    cover.paint(drawCover,b,book)

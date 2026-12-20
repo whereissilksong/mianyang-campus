@@ -1,3 +1,5 @@
+import {hillSigns} from './hill-signs.js'
+import {shadeTree,warning} from './hill-verges.js'
 import {gymAngle} from './gym-route.js'
 import {lowerLevel} from './gym-access.js'
 import {switchbacks} from './switchbacks.js'
@@ -6,7 +8,7 @@ import {narrowStairs} from './shortcut.js'
 import {allowSection} from './deck.js'
 import {unit,X,Z,places,rad} from './places.js'
 import {elevation,bends,roadLegs,stairs,RISE,BASE,nearest,cross,shortcut,crossing as landingAt} from './hill.js'
-import {root,box,round,onMap,anchor,random,pick,tree,row,hedge,texture} from './shapes.js'
+import {root,box,shape,round,onMap,anchor,random,pick,tree,row,hedge,texture} from './shapes.js'
 const outline=[[55,138],[575,3],[700,170],[655,445],[800,503],[762,637],[640,632],[625,742],[476,768],[600,973],[696,1001],[858,1442],[814,1804],[755,1898],[567,1913],[525,2050],[93,2050],[160,1872],[245,1466],[302,1264],[243,1025],[103,743],[160,657],[110,539],[145,457],[48,287],[108,243]]
 const avenue=[[-850,15],[-440,322],[55,707],[122,842],[221,1115],[243,1253],[164,1600],[109,1836],[-95,2190],[-446,2673]]
 function paint(c,w,h){
@@ -53,6 +55,10 @@ function paint(c,w,h){
    rect(x,y,l+1,d+3,a,'#8e977c');c.restore()
  }
  for(const j of roadLegs)band([bends[j],bends[j+1]],23,'#83a952')
+ // Brick and concrete shoulders around the lowered rear gate.
+ area([[106,714],[166,666],[218,696],[207,760],[133,765]],'#a5c678')
+ rect(117,738,64,18,64,'#d0c6b7')
+ band([[117,738],[167.8,713.2],[212,688.6]],19,'#bfb6a9')
  band(stairs,34,'#e6d7bf')
  rect(495,308,94,72,-14,'#eae7d8')
 
@@ -99,7 +105,7 @@ function forests(){
  [839,1488,781,1812,12,1.26],[806,1554,774,1778,13,1.08],[597,1033,675,1014,15,1],
  [685,1028,834,1453,14,.95,'fir']
  ])row(x,y,u,v,g,s,k)
- row(367,1632,400,1501,14,1.08)
+ row(367,1632,394,1524,14,1.08)
 
 
 
@@ -132,8 +138,11 @@ function forests(){
  hedge(313,1650.07,355,1662)
 
 }
+// The ascent in the graduation Vlog has a planted median with trees,
+// clipped edge beds and a low stone curb. Plant heights follow the landings.
 function paths(){
  switchbacks()
+ hillSigns()
  const [[x,z],[x2,z2]]=stairs,l=Math.hypot(x2-x,z2-z)*unit
  const g=anchor(X(x),BASE,Z(z),Math.atan2(z2-z,x2-x)/rad)
  // Run from the gym road to the junction at the end of the lower switchback.
@@ -143,11 +152,19 @@ function paths(){
  box(c,'#b4a28f',len/2,-1.74,0,len,4.11,8.41)
  // Keep the structural slab below the asphalt and inside its two side faces.
  box(c,'#93999b',len/2,.38,0,len,.19,8.06)
- for(const s of [-1,1])box(c,'#f9f6e9',(len-4.7)/2,.518,s*3.86,len-4.7,.06,.17)
+ // Keep the zebra and solid centre line flush with the carriageway.
+ for(const s of [-1,1])box(c,'#f9f6e9',(len-4.7)/2,.509,s*3.86,len-4.7,.014,.17)
  for(const [a,b] of [[0,crossing-6.65],[crossing+6.65,len]]){
-  box(c,'#f4bd38',(a+b)/2,.518,0,b-a,.06,.15)
+  box(c,'#e2ca8c',(a+b)/2,.509,0,b-a,.014,.13)
  }
- for(let i=-5;i<=5;i++)box(c,'#f8f7ef',crossing+i,.532,0,.57,.055,7.08)
+ for(let i=-5;i<=5;i++)box(c,'#f8f7ef',crossing+i,.509,0,.57,.014,7.08)
+ warning(c,crossing-9.25,.5,4.38)
+ for(const s of [-1,1]){
+  for(let i=0;i<6;i++){
+   const d=4.2+i*8.86
+   if(Math.abs(d-crossing)>10.2)shadeTree(c,d,.15,s*5.87,i,1.35)
+  }
+ }
  // A flush, skew crossing between the two staircase banks. Leave a
  // full-width landing beyond the diagonal edges of the carriageway.
  // Carry each riser below both edges of the triangulated bank. The steepest
@@ -163,18 +180,48 @@ function paths(){
    box(g,'#e2c5a0',start+(landing-toe)/2,y+.27-footing/2,0,landing+toe,footing,13)
    for(let j=0;j<16;j++){
      const offset=start+landing+(j+.5)*ds
-     box(g,j%2?'#efe3c9':'#f9edd5',offset,y+dh*(j+1)+.27-footing/2,0,ds,footing,13)
+     const top=y+dh*(j+1)+.27
+     box(g,j%2?'#ded4c2':'#e7dac6',offset,top-footing/2,0,ds,footing,13)
+     box(g,'#f8f1df',offset-ds/2+.035,top-.009,0,.074,.026,12.38)
    }
-   if(i>=6){
-    box(g,'#e2dbbd',start+run/2,y+1.4,0,run+.1,1.12,2.91,0,'body',Math.atan2(RISE/12,run)/rad)
-    box(g,'#75a344',start+run/2,y+1.99,0,run+.1,.63,2.66,0,'leaves',Math.atan2(RISE/12,run)/rad)
+   // Use the actual rest platforms and flight endpoints for the parapets
+   // and rails. The previous diagonal cut straight through every landing.
+   const Y=y+.27, rise=16*dh
+   if(upper){
+    const at=start+landing/2
+    if(i%2===0)shadeTree(g,at,Y+.68,0,i,.97)
+    shadeTree(g,at,Y+.43,i%2?7.38:-7.38,i+9,1.19)
    }
-   for(const s of [-1,0,1]){
-     const z=s*6.24
-     box(g,'#d6c3a7',start+run/2,y+.54,z,Math.hypot(run,RISE/12)+.1,2.55,s?.67:.32,0,'body',Math.atan2(RISE/12,run)/rad)
-     if(i>=6)continue
-     box(g,'#866245',start+run/2,y+2.55,z,Math.hypot(run,RISE/12)+.05,.17,.21,0,'body',Math.atan2(RISE/12,run)/rad)
-     for(let j=0;j<3;j++)box(g,'#926743',start+run*j/3,y+1+(j/3)*RISE/12,z,.19,1.05,.19)
+   for(const [from,length,climb] of [[start,landing,0],[start+landing,run-landing,rise]]){
+    const angle=Math.atan2(climb,length)/rad,L=Math.hypot(length,climb)
+    const strip=(shade,z,h,w,t,layer='body')=>box(g,shade,from+length/2,Y+climb/2+h,z,L+.022,t,w,0,layer,angle)
+    if(upper){
+     strip('#c8b89e',0,-.13,2.75,1.43)
+     strip('#639343',0,.66,2.44,.55,'leaves')
+     for(const s of [-1,1]){
+      strip('#f5e5d0',s*1.28,.59,.21,.12)
+      strip('#b4a890',s*7.22,-1.29,1.52,3.13)
+      strip(i%3?'#588a40':'#507f39',s*7.23,.43,1.54,.55,'leaves')
+      for(let k=.45;k<length;k+=.81){
+       const h=Y+k*climb/length
+       const green=(i+Math.floor(k))%5===0?'#865449':'#67983e'
+       shape(g,'shrub',green,from+k,h+.69,s*7.11,1.13,.64,1.02,0,'leaves')
+      }
+     }
+    }
+    for(const s of upper?[-1,1]:[-1,0,1]){
+     const z=s*6.26
+     strip('#c2b195',z,-.28,s?.47:.31,1.09)
+     strip('#f1e6d1',z,.307,s?.49:.33,.106)
+     if(upper)continue
+     strip('#766550',z,1.124,.106,.093)
+     strip('#9d927d',z,.722,.059,.053)
+     const posts=Math.ceil(length/1.87)
+     for(let j=0;j<=posts;j++){
+      if(j===posts&&from+length<start+run-.01)continue
+      box(g,'#7e7363',from+length*j/posts,Y+climb*j/posts+.714,z,.082,.824,.082)
+     }
+    }
    }
  }
  // A shorter flight interrupts the gently rising entrance promenade.

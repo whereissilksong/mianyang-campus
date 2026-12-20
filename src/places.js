@@ -1,3 +1,4 @@
+import {UPPER_LEVEL} from './hill.js'
 import {academicLayout} from './academic-layout.js'
 import {upperLayout} from './upper-layout.js'
 import {residenceLayout} from './residence-layout.js'
@@ -36,7 +37,7 @@ modeled('yifu','逸夫图书楼','study')
 modeled('hui','通慧楼','study',3)
 modeled('ming','铭志楼','study',4)
 add('pool','恒温游泳馆','sport',321,1574,119,'毗邻校门飞机展区和远航楼，模型以大跨度采光顶和圆柱形玻璃体表现。',[[321,1574,83,90,-77,3,'pool']])
-add('ship','远航楼','life',356,1421,144,'远航楼沿毓才路展开，四层礼堂采用银白色拱形屋盖。四角的红砖方塔高出主屋面，低层侧翼在靠正门一端与恒温游泳馆相接。',[[356,1421,114,96,-77,4,'ship'],[337,1502,55,92,-77,2,'wing'],[374,1342,51,92,-77,2,'wing']],2)
+add('ship','远航楼','life',356,1421,144,'远航楼面向毓才路，银白色拱顶的四角各有一座红砖方塔。两翼对称布置侧门、圆角平台和斜顶玻璃筒，靠正校门一侧与恒温游泳馆相接。一层食堂的中厅与两侧餐区由宽台阶相连，成排的长桌沿柱列朝入口摆放。',[[361.17,1422.19,115,107,-77,4,'ship'],[338.11,1502.65,55,94,-77,2,'wing'],[375.71,1339.77,55,94,-77,2,'wing']],2)
 add('courts','综合球场','sport',575,1413,157,'通慧楼前的林荫步道将球场分为两组。靠铭志楼一侧有四片羽毛球场，靠第一运动场一侧有横向布置的篮球场。')
 add('tracklink','运动场与球场连通处','sport',566,1558,141,'从综合球场可平走到第一运动场北弯道。看台北端与逸夫楼之间有两段直梯，沿着蓝色扶手上行，经休息平台可走到远志楼庭院。')
 add('fieldstairs','远航楼旁下行台阶','garden',448,1540,70,'从第一运动场靠远航楼一侧下行，经中间平台到达毓才路。浮雕墙在梯口靠正门的一侧。台阶宽度和级数根据模型高差估计。')
@@ -85,14 +86,14 @@ function landmark(id,name,type,u,v,size,height,pick,desc,base){
 for(const [i,name] of ['逸清楼','逸远楼','逸馨楼'].entries()){
  const [x,y,w,d,a]=upperLayout.northres.parts[i]
  landmark(['yiqing','yiyuan','yixin'][i],name,'life',x,y,88,22,[w,d,a],
-   ['沿第二田径场东侧向远翔楼走的第一栋高三宿舍，毗邻操场弯道。','位于逸清楼与逸馨楼之间的高三宿舍，西侧是中华苑和球场。','靠远翔楼的高三宿舍，朝向卓立苑和世界苑。'][i],42.4)
+   ['沿第二田径场东侧向远翔楼走的第一栋高三宿舍，毗邻操场弯道。','位于逸清楼与逸馨楼之间的高三宿舍，西侧是中华苑和球场。','靠远翔楼的高三宿舍，朝向卓立苑和世界苑。'][i],UPPER_LEVEL)
 }
-landmark('stand1','第一田径场看台','sport',636.15,1739.43,134,12.8,[29,218,13],'第一田径场靠教学楼一侧的看台。中间为主席台，两侧沿直道展开。',5.8)
-landmark('stand2','第二田径场看台','sport',425.07,85.03,126,12.4,[28,188,-104],'高三园区第二田径场外侧的看台，沿跑道直段布置。',42.4)
-landmark('hillparking','高三停车场','life',123.5,144.7,65,2,[64,23,-14],'高三园区沿围墙、菜根鲜旁的停车区域。车位布局按手绘图和模型空间估计。',42.4)
-landmark('zhonghua','中华苑','garden',546.2,293.8,49,4,[28,26,11],'第二田径场与远翔楼之间，紧邻高三球场的小园。园界和植物按航拍与手绘图估计。',42.4)
-landmark('zhuoli','卓立苑','garden',521.9,390.6,51,4,[28,23,11],'远翔楼与高三宿舍之间的庭苑，沿园路向教学楼方向可到世界苑。园界按手绘图估计。',42.4)
-landmark('shijie','世界苑','garden',527.9,427.2,46,3,[26,22,11],'毗邻远翔楼、位于卓立苑南侧的庭苑。园界按手绘图估计。',42.4)
+landmark('stand1','第一田径场看台','sport',636.15,1739.43,134,12.8,[29,218,13],'从远志楼庭院经三组双向楼梯可上看台。跑道侧有四趟楼梯。看台中央两侧各有八级短梯通往主席台，演讲桌面向第一运动场。',5.8)
+landmark('stand2','第二田径场看台','sport',425.07,85.03,126,12.4,[28,188,-104],'高三看台两端楼梯通向前廊。沿中央短梯走上主席台，能从演讲桌后俯瞰第二运动场。',UPPER_LEVEL)
+landmark('hillparking','高三停车场','life',123.5,144.7,65,2,[64,23,-14],'高三园区沿围墙、菜根鲜旁的停车区域。车位布局按手绘图和模型空间估计。',UPPER_LEVEL)
+landmark('zhonghua','中华苑','garden',546.2,293.8,49,4,[28,26,11],'第二田径场与远翔楼之间，紧邻高三球场的小园。园界和植物按航拍与手绘图估计。',UPPER_LEVEL)
+landmark('zhuoli','卓立苑','garden',521.9,390.6,51,4,[28,23,11],'远翔楼与高三宿舍之间的庭苑，沿园路向教学楼方向可到世界苑。园界按手绘图估计。',UPPER_LEVEL)
+landmark('shijie','世界苑','garden',527.9,427.2,46,3,[26,22,11],'毗邻远翔楼、位于卓立苑南侧的庭苑。园界按手绘图估计。',UPPER_LEVEL)
 landmark('mianzhou','绵州苑','garden',516,1169,91,3,[54,54,-15],'六艺苑和铭志楼之间的花园。子云亭、假山与园中小路相连，向南可沿台阶到综合球场。')
 export const places=list, byId=Object.fromEntries(list.map(p=>[p.id,p]))
 export const priority=['track1','xiang','fountain','track2','ship','ming','gate','staff','yuanzhi','gym','pavilion','yiqing','yiyuan','yixin','hui','pool','courts','art','yifu','steps','passage','shortcut','gymroad','gymentry','fieldstairs','tracklink','canteen','northgate','road',...list.map(p=>p.id)].filter((v,i,a)=>a.indexOf(v)===i)

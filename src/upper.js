@@ -1,3 +1,4 @@
+import {schoolWing,teachingBridge} from './school-floors.js'
 // 720yun: XjLk5GeQbY6VC5ns (远翔楼), EjcPXYnN7BdMqD4Z (体育馆),
 // xzLtU8RXEW9g7guz (高三园区航拍). See upper-layout.js for the footprints.
 import {box,anchor,onMap,sign,round,shape} from './shapes.js'
@@ -7,6 +8,7 @@ import {gymDoor} from './gym-route.js'
 import {gymMap} from './gym-access.js'
 import {elevation} from './hill.js'
 import {guideDetails} from './guide-details.js'
+import {rearCourt} from './xiang-stairs.js'
 
 const brick='#b64c37',deep='#993c2d',light='#f6efdf',roof='#e2d7bf',steel='#839ba6',glass='#335e78'
 const frame=([x,y,,,a])=>onMap(x,y,a)
@@ -33,16 +35,81 @@ function stairs(g,w,z,count){
   box(g,'#b6a396',0,(y-.32)/2,z+i*.35,w,y+.32,.35)
  }
 }
+const pitch=3.87
+// Inferred connections at the two 23° bends. The central hall is four
+// risers above the classroom wings, and remains double-height at its centre.
+function hallSide(g,s){
+ const brickWall=(colour,x,y,z,w,h,d)=>{
+  // Leave an actual 3 m opening through all layers of the pier.
+  const lo=z-d/2,hi=z+d/2
+  for(const [a,b] of [[lo,Math.min(hi,3.82)],[Math.max(lo,6.82),hi]]){
+   if(b>a)box(g,colour,s*x,y,(a+b)/2,w,h,b-a)
+  }
+  const left=Math.max(lo,3.82),right=Math.min(hi,6.82)
+  if(right<=left)return
+  let bottom=y-h/2
+  for(const j of [0,2,3,4,5]){
+   const floor=j===0?.84:j===5?y+h/2:j*pitch+.16
+   const end=Math.min(floor,y+h/2)
+   if(end>bottom)box(g,colour,s*x,(end+bottom)/2,(left+right)/2,w,end-bottom,right-left)
+   bottom=end+2.77
+  }
+ }
+ brickWall(brick,10.56,13.37,0,2.35,26.92,16)
+ brickWall(deep,9.85,14.2,5.16,.48,28.55,5.12)
+ brickWall(light,9.21,4.22,-.58,.42,6.9,14.1)
+ brickWall(light,9.18,13.59,-.52,.42,11.80,14.2)
+ for(const j of [0,2,3,4]){
+  const y=j===0?.84:.16+j*pitch
+  box(g,'#c4b3a4',s*10.58,y-.132,5.285,3.29,.264,3.19)
+  const f=anchor(s*8.975,y,5.32,s*90,g)
+  for(const t of [-1,1])box(f,'#774637',t*1.471,1.415,.015,.086,2.83,.133)
+  box(f,'#774637',0,2.775,.015,3.044,.099,.133)
+  sign(f,(s<0?'左翼':'右翼')+'教室  ·  楼梯',0,3.074,.044,2.505,.392,'#fff9db','#185782')
+ }
+ // Red display boards visible from the plaza. Only the graphic layout
+ // is reconstructed, with no names or real student photographs.
+ const board=anchor(s*7.31,0,3.47,0,g)
+ box(board,light,0,2.21,-.10,3.47,3.93,.222)
+ box(board,'#6b473b',0,1.03,.031,3.44,.38,.064)
+ box(board,'#d39b59',0,2.346,.073,3.18,1.762,.079)
+ box(board,'#a82825',0,2.346,.118,3.09,1.668,.042)
+ sign(board,s<0?'高三年级 · 学习园地':'高三年级 · 班级风采',0,2.971,.144,2.11,.236,'#ffda86','transparent')
+ for(let k=0;k<7;k++)for(let j=0;j<2;j++){
+  const x=(k-3)*.412,y=1.917+.54*j
+  box(board,'#f8dfaf',x,y,.144,.33,.414,.012)
+  box(board,j===0?'#9bb6cc':'#cb9364',x,y+.051,.154,.268,.254,.012)
+  box(board,'#9d5037',x,y-.141,.154,.162,.026,.012)
+ }
+}
+function hallLink(g,w,d,s){
+ // Positive t points from the lobby towards each wing's stairwell.
+ const a=anchor(-s*w/2,0,0,0,g)
+ const near=11.7-d/2,far=d/2-.21,z=(near+far)/2
+ box(a,'#c4b3a4',s*.8,.481,z,1.6,.718,far-near)
+ for(let k=0;k<4;k++){
+  const y=.84-.17*(k+1),edge=1.6+.373*k
+  box(a,'#cbbca9',s*(edge+.1865),(y-.1)/2,z,.373,y+.1,far-near)
+  box(a,'#807667',s*(edge+.325),y+.002,z,.058,.008,far-near-.22)
+ }
+ for(const k of [near+.068,far-.11]){
+  for(const [t,y] of [[1.36,.84],[3.1,.16]])box(a,steel,s*t,y+.48,k,.063,.96,.065)
+  box(a,steel,s*2.23,1.47,k,1.9,.068,.071,0,'body',-s*21.34)
+ }
+ // Mark the corner on the wall facing the traveller returning to the hall.
+ for(const j of [0,2,3,4]){
+  const y=j*pitch+.16
+  sign(a,j?(s>0?'← 中央连廊':'中央连廊 →'):(s>0?'← 中央门厅':'中央门厅 →'),s*3.08,y+2.31,near+.026,2.15,.331,'#fff9db','#185782')
+ }
+}
 function entrance(g){
  // Open two-storey passage. The narrow blades continue above the terrace roof.
  box(g,'#c4b3a4',0,.4,0,21.7,.88,17.6)
  stairs(g,21.7,8.92,5)
- stairs(anchor(0,0,0,180,g),14,8.92,5)
+ rearCourt(g)
  for(const s of sides){
-  box(g,brick,s*10.56,13.37,0,2.35,26.92,16)
-  box(g,deep,s*9.85,14.2,5.16,.48,28.55,5.12)
+  hallSide(g,s)
   box(g,brick,s*10.96,13.55,-6.1,3.3,27.1,5.1)
-  box(g,light,s*9.21,4.22,-.58,.42,6.9,14.1)
   box(g,deep,s*9.59,16.35,7.78,.11,22,.2)
   for(let j=1;j<7;j++)box(g,light,s*10.84,3.9*j+.33,8.03,1.93,.3,.16)
   for(const [x,z] of [[5.9,6.7],[3.67,.4],[4.2,-6.1]]){
@@ -58,28 +125,47 @@ function entrance(g){
    shape(lamp,'ball','#fff6cd',.88*branch,branch?8.02:8.42,0,.48,.91,.48,0,'light')
   }
  }
- box(g,'#612e28',0,6.57,1.12,7.25,.83,.37)
- box(g,brick,0,15.45,-1.12,19.58,15.78,12.87)
+ box(g,'#231d22',0,6.57,1.12,7.25,.83,.37)
+ sign(g,'远翔楼   高三年级',0,6.57,1.317,4.83,.56,'#ff5044','#231d22')
+ for(const s of sides){
+  const x=4.217*s
+  box(g,'#174b6d',x,4.33,6.69,2.36,.5,.088)
+  sign(g,s<0?'← 左翼教室':'右翼教室 →',x,4.33,6.74,2.295,.463,'#fff0c4','#174b6d')
+  for(const k of [-.938,.938])box(g,steel,x+k,5.878,6.69,.039,2.62,.041)
+  box(g,steel,s*2.68,7.141,1.12,.05,.355,.07)
+ }
+ teachingBridge(g,pitch)
+ box(g,brick,0,21.38,-1.12,19.58,3.92,12.87)
+ box(g,light,0,7.678,-1.015,19.58,.393,13.08)
  parapet(g,19.7,14.8,23.34)
  box(g,brick,0,26.59,-7.36,20.7,.72,.72)
  const rear=anchor(0,0,0,180,g)
- for(let j=0;j<4;j++)for(let i=-1;i<=1;i++){
-  glazing(rear,i*5.29,9.98+j*3.9,7.62,4.39,2.32,4)
+ for(let i=-1;i<=1;i++){
+  glazing(rear,i*5.29,21.68,7.62,4.39,2.32,4)
  }
  // Chords of a shallow circular arc. Four bays, four enclosed storeys, open gallery above.
  const radius=24,step=12,arc=t=>anchor(0,0,-15.32,-t,g)
  const chord=2*radius*Math.tan(step*.5*rad)
  for(let i=0;i<4;i++){
   const a=arc((i-1.5)*step),xframe=i===0||i===3
-  box(a,brick,0,15.56,radius-1.73,chord,15.5,2.27)
-  box(a,light,0,7.56,radius-1.59,chord+.05,.91,3.42)
+  box(a,brick,0,21.39,radius-1.73,chord,3.86,2.27)
+  box(a,light,0,7.465,radius-1.59,chord+.05,.87,3.42)
   box(a,brick,0,26.92,radius-1.88,chord+.29,.49,4.96)
   box(a,roof,0,27.19,radius-1.88,chord+.33,.1,5.02)
   box(a,roof,0,23.34,radius-1.72,chord+.08,.23,3.72)
   rail(a,0,23.48,radius-.23,chord)
   for(let j=0;j<4;j++){
    const y=8.04+j*3.9
-   glazing(a,0,y+1.39,radius-.48,chord-.61,2.7,5)
+   if(j<3){
+    const top=.16+(j+2)*pitch
+    box(a,'#ddd8ca',0,top-.104,radius-1.46,chord+.055,.208,3.19)
+    if(!xframe){
+     box(a,brick,0,top+.488,radius-.47,chord,.976,.2)
+     box(a,'#accddd',0,top+1.922,radius-.594,chord-.17,1.967,.048,0,'windows')
+     for(let k=-3;k<=3;k++)box(a,light,k*.791,top+1.891,radius-.633,.054,1.94,.093)
+    }
+   }
+   if(!xframe)glazing(a,0,y+1.39,radius-.48,chord-.61,2.7,5)
    box(a,light,0,y+2.29,radius-.32,chord-.54,.1,.09)
    box(a,brick,0,y+3.39,radius-.35,chord+.06,1.11,.81)
    if(xframe){
@@ -94,40 +180,53 @@ function entrance(g){
 }
 function wing(part,side){
  const g=frame(part),w=part[2]*unit,d=part[3]*unit,h=19.75
- box(g,brick,0,h/2-.3,0,w,h+.6,d)
+ schoolWing(g,{id:'xiang',w,d,n:5,pitch,side,ends:side>0?[5.68,.5]:[.5,5.68],closed:true,door:side*(w/2-13.3)})
+ hallLink(g,w,d,side)
  parapet(g,w,d,h)
  box(g,roof,0,h+.36,0,w-.55,.5,.28)
  box(g,brick,side*(w/2-5.7),h+1,-3.8,7,2.06,5.4)
  box(g,light,side*(w/2-5.7),h+2.05,-3.8,7.4,.21,5.68)
  const end=anchor(0,0,0,-side*90,g)
+ // An exterior door and a small, bracketed canopy face the striped lane.
+ // Seen from the far end of the garden in the downhill walk (frames 5–6).
+ if(side<0){
+  const door=anchor(0,0,w/2,0,end)
+  box(door,'#cab9a1',0,1.46,.093,2.23,2.92,.18)
+  box(door,'#283f45',0,1.42,.203,1.99,2.63,.075)
+  for(const s of sides){
+   box(door,'#826053',s*.509,1.28,.276,.978,2.31,.068)
+   box(door,'#456678',s*.509,1.78,.313,.75,.92,.035)
+   box(door,'#decab1',s*.107,1.16,.363,.045,.43,.048)
+   box(door,steel,s*1.43,2.92,.68,.071,.078,1.46,0,'body',0,-24)
+  }
+  box(door,'#899da1',0,3.238,.847,3.69,.121,1.68)
+  box(door,'#bacac8',0,3.313,.846,3.76,.046,1.72)
+  box(door,'#d6c7b4',0,.119,.61,2.52,.214,1.28)
+  box(door,'#c8b397',0,.064,1.394,2.66,.134,.36)
+  for(let i=0;i<9;i++){
+   const z=anchor(-2.06-i*.6,0,.383,0,door)
+   box(z,'#256aab',0,.32,0,.544,.63,.56)
+   box(z,'#3f87bc',0,.671,0,.573,.088,.596)
+  }
+ }
+ for(let j=0;j<5;j++){
+  const y=j*3.87+2.12
+  if(j>0||side>0)glazing(end,0,y,w/2+.04,1.25,2.4,1)
+  box(end,light,0,y+1.52,w/2+.05,d,.134,.14)
+ }
  for(const face of sides){
   const a=anchor(0,0,0,face===1?0:180,g)
-  for(let j=0;j<5;j++){
-   const y=j*3.87+2.12
-   box(a,light,0,y+1.52,d/2+.05,w,.134,.14)
-   if(face===1){
-    glazing(end,0,y,w/2+.04,1.25,2.4,1)
-    box(end,light,0,y+1.52,w/2+.05,d,.134,.14)
-   }
-   for(let i=0;i<9;i++){
-    const x=side*face*((i+.5)*(w-3.9)/9-w/2+3.9)
-    glazing(a,x,y,d/2+.08,3.68,2.11,3)
-    box(a,light,x,y+.62,d/2+.24,3.75,.073,.1)
-    if(i%2===1){
-     box(a,deep,x-2.02,y-.91,d/2+.19,1.18,.17,.82)
-     box(a,'#e3e5da',x-2.02,y-.51,d/2+.37,.97,.69,.42)
-    }
-   }
-  }
   for(let i=0;i<17;i++)box(a,deep,(i-8)*(w-1.8)/17,19.14,d/2+.08,1.94,.51,.21)
   for(let i=0;i<4;i++)box(a,brick,side*face*(i*10.38-11.08),9.91,d/2+.21,.55,19.7,.55)
  }
  // Projecting stairway breaks the horizontal classroom rhythm on the approach side.
  const x=side*(w/2-13.3)
- box(g,brick,x,10.26,d/2+1.04,5.08,20.58,2.31)
+ box(g,brick,x,12.21,d/2+1.04,5.08,16.65,2.31)
+ for(const s of sides)box(g,brick,x+s*2.1,1.935,d/2+1.04,.88,3.91,2.31)
+ box(g,'#d5cbbb',x,.028,d/2+1.04,3.4,.23,2.31)
  for(let j=0;j<5;j++){
   box(g,light,x,j*3.87+3.64,d/2+1.08,5.2,.14,2.42)
-  glazing(g,x,j*3.87+2.1,d/2+2.25,1.68,2.09,2)
+  if(j)glazing(g,x,j*3.87+2.1,d/2+2.25,1.68,2.09,2)
  }
  box(g,roof,x,20.6,d/2+1.04,5.33,.19,2.57)
 }
@@ -136,10 +235,19 @@ function wing(part,side){
 const gymBase=upperSite.gym.base
 function gymGallery(wall,z){
  const y=gymDoor.level-gymBase,d=gymDoor.depth-gymDoor.half-z
- const g=anchor(-gymDoor.x,y,z,0,wall)
- box(g,deep,0,-y/2,d/2,12.24,y-.72,d-.08)
- box(g,'#ded1bb',0,-.19,d/2,12.4,.38,d)
- for(let i=-5;i<=5;i++)box(g,'#bfb6a7',i,.002,d/2,.022,.004,d)
+ // The downhill Vlog passes a short stair below the upper glass doors.
+ // Keep all four risers within the apron so the uphill lane stays level.
+ const apron=anchor(-gymDoor.x,y,z,0,wall),rise=.16,tread=.335,depth=d-4*tread
+ const g=anchor(0,4*rise,0,0,apron)
+ box(apron,deep,0,-y/2,d/2,12.24,y-.72,d-.08)
+ box(apron,'#b5a491',0,-.193,d/2,12.4,.38,d)
+ box(apron,'#ae9d8d',0,2*rise-.01,depth/2,12.4,4*rise+.02,depth)
+ for(let i=-5;i<=5;i++)box(g,'#bfb6a7',i,.002,depth/2,.022,.004,depth)
+ for(let i=0;i<4;i++){
+  const h=(i+1)*rise,edge=d-i*tread
+  box(apron,'#a89788',0,h/2-.01,edge-tread/2,12.4,h+.02,tread)
+  box(apron,'#d8cebf',0,h-.012,edge-.041,12.39,.03,.085)
+ }
  for(const x of [-4.08,0,4.08]){
   box(g,brick,x,2.31,.22,4.07,4.92,.55)
   glazing(g,x,1.85,.54,3.76,3.63,4)
@@ -148,9 +256,9 @@ function gymGallery(wall,z){
   for(let i=-3;i<=3;i++)box(g,'#632e28',x+i*.32,-1.09,d+.005,.13,.56,.055)
  }
  for(const x of [-5.91,5.91]){
-  box(g,brick,x,1.83,2.61,.44,3.66,.47)
-  box(g,light,x,.41,2.61,.55,.79,.58)
-  rail(anchor(x,0,d/2,90,g),0,0,0,d)
+  box(g,brick,x,1.83,depth-.25,.44,3.66,.47)
+  box(g,light,x,.41,depth-.25,.55,.79,.58)
+  rail(anchor(x,0,depth/2,90,g),0,0,0,depth)
  }
  box(g,steel,0,3.74,1.64,12.92,.31,3.31)
  box(g,light,0,3.85,1.66,13.1,.19,3.37)
@@ -259,11 +367,13 @@ function dorm(part,index){
  for(const [x,width,levels] of portions){
   const a=anchor(x,0,0,0,g),height=levels*pitch
   const bays=Math.round(width/3.3),step=width/bays
-  box(a,brick,0,height/2-.33,0,width,height+.66,d)
+  if(levels===6)schoolWing(a,{id:['yiqing','yiyuan','yixin'][index],w:width,d,n:levels,pitch,closed:true})
+  else box(a,brick,0,height/2-.33,0,width,height+.66,d)
   parapet(a,width,d,height)
   box(a,brick,0,height+1.23,-2.38,4.72,2.43,4.45)
   box(a,light,0,height+2.47,-2.38,4.99,.21,4.68)
-  for(let j=0;j<levels;j++)box(a,light,0,j*pitch+.31,0,width+.12,.13,d+.12)
+  for(let j=1;j<levels;j++)for(const s of sides)box(a,light,0,j*pitch+.12,s*d/2,width+.12,.13,.16)
+  if(levels===6)continue
   for(const s of sides){
    const face=anchor(0,0,0,s===1?0:180,a)
    for(let i=0;i<bays;i++){

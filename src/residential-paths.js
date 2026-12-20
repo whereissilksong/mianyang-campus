@@ -2,6 +2,8 @@ import * as T from 'three'
 import {root,shape,box,round,onMap,anchor,tree} from './shapes.js'
 import {X,Z,unit,rad} from './places.js'
 import {elevation,stairs,bends,BASE,roadLevels} from './hill.js'
+import {fromGate,gateProfile,gateRise,crestD} from './back-slope.js'
+import {markings} from './hill-markings.js'
 import {roadTexture} from './switchbacks.js'
 import {accessSections} from './gym-access.js'
 import {qixinWalk,walkTop,roadMouth} from './qixin-walk.js'
@@ -30,8 +32,7 @@ function network(){
     if(a[0]!==c[0]||a[1]!==c[1]||a[2]!==c[2])out.push(...a,...b,...c)
     if(b[0]!==d[0]||b[1]!==d[1]||b[2]!==d[2])out.push(...c,...b,...d)
   }
-  function strip(path,{road=false,open=[],plain=false}={}){
-    const depth=road?-5.8:-1.08
+  function strip(path,{road=false,open=[],plain=false,skipDashes=0,depth=road?-5.8:-1.08}={}){
     const cap=f=>face('#b9b1a2',f(0),f(f.width),f(0,depth),f(f.width,depth))
     const kerb=(i,k)=>!plain&&i>=0&&i<path.length-1&&!open.some(([j,e])=>j===i&&k===e)
     for(let i=0;i<path.length-1;i++){
@@ -67,7 +68,7 @@ function network(){
           band('#c6bcae',.22,.22,.125,0)
           band(road?'#f6efe0':'#a47d6c',.38,.46,.012)
         }
-        if(road&&!plain&&j%3!==0){
+        if(road&&!plain&&i>=skipDashes&&j%3!==0){
           const c1=p.width/2,c2=q.width/2
           face('#f6d58c',p(c1-.045,.02),p(c1+.045,.02),q(c2-.045,.02),q(c2+.045,.02))
         }
@@ -98,24 +99,72 @@ function network(){
 }
 
 function backApproach(strip){
-  // End of the pitched asphalt in backGate(), including the offset of the
-  // upper face of the slab. The upper flight begins on the skewed stone landing.
-  const tilt=2.43*rad
-  const run=19+6.65*Math.cos(tilt)+.14*Math.sin(tilt)
-  const raise=.168+6.65*Math.sin(tilt)+.23*Math.cos(tilt)
-  const g=lane(117+run*Math.sin(64*rad)/unit,738-run*Math.cos(64*rad)/unit,7.15,-26,raise)
+  // Continuous asphalt through the barrier and up to the gym junction.
+  // The original gate slab rose for 13 m and descended again. These
+  // sections share one grade with the terrain, white bars and side walk.
+  const toe=lane(...fromGate(0,26),7.15,-26,gateRise(26))
+  const crest=lane(212,688.6,6.45,-25,gateRise(crestD))
+  const sectionAt=d=>{
+    if(d<=26)return lane(...fromGate(0,d),7.15,-26,gateRise(d))
+    const t=(d-26)/(crestD-26)
+    const at=k=>toe[k].map((x,i)=>x+(crest[k][i]-x)*t)
+    return section(at(0),at(1),gateRise(d))
+  }
   const [[startU,startV],[x,z]]=stairs,angle=Math.atan2(z-startV,x-startU)
   const u=startU-.6*Math.cos(angle)/unit,v=startV-.6*Math.sin(angle)/unit
   const dx=-6.5*Math.sin(angle)/unit,dz=6.5*Math.cos(angle)/unit
   const [U,V]=bends[0],r=4.8/unit
   const north=[
-    g,lane(212,688.6,6.45,-25,.48),lane(237,674.8,5.65,-20,.32),
+    toe,crest,lane(237,674.8,5.65,-20,.32),
     section([u-dx,v-dz],[246,675.6],.27),section([u+dx,v+dz],[268.4,692.3],.27),
     section([290,687.5],[285,700.5],11.56-BASE),section([313,693.7],[311,707.65],13.64-BASE),
     section([323,693.7],roadMouth[0],walkTop-BASE),section([332,692.96],roadMouth[1],walkTop-BASE),
     section([341,691.9],[341,705.8],15.09-BASE)
   ]
-  strip(north,{road:true,open:[[0,1],[2,0],[3,0],[7,1]]})
+  const rows=gateProfile.map(([d])=>sectionAt(d))
+  const shift=rows.length-2
+  strip([...rows,...north.slice(2)],{road:true,skipDashes:shift+1,open:[
+   [gateProfile.findIndex(([d])=>d===26),1],[shift+2,0],[shift+3,0],[shift+7,1]
+  ]})
+  const ink=markings()
+  const at=(d,x)=>{
+    const [a,b]=sectionAt(d)
+    const t=.5+x/(unit*Math.hypot(b[0]-a[0],b[1]-a[1]))
+    return [X(a[0]+t*(b[0]-a[0])),BASE+gateRise(d),Z(a[1]+t*(b[1]-a[1]))]
+  }
+  for(let i=1;i<gateProfile.length;i++){
+    const a=gateProfile[i-1][0],b=gateProfile[i][0]
+    if(b>5.8)ink.dashed(at,Math.max(5.8,a),b,-6.1)
+  }
+  // Yellow keep-clear rectangles on either side of the gate. Split each
+  // crossed line at the vertical transitions so the entire paint lies flat.
+  function hatch(start,end,half,gap){
+   const color='#e7bc63'
+   const band=(a,b,f)=>{
+    const stops=[a,...gateProfile.map(p=>p[0]).filter(d=>d>a&&d<b),b]
+    for(let i=1;i<stops.length;i++)
+     ink.stroke((d,x)=>at(d,x+f(d)),stops[i-1],stops[i],-.066,.066,color)
+   }
+   for(const side of [-1,1]){
+    const d=side===1?end:start
+    ink.stroke(at,d-.054,d+.054,-half,half,color)
+    band(start,end,()=>side*half)
+    for(let i=-Math.floor((end-start+half)/gap);i*gap<half;i++){
+     const first=start+Math.max(0,-half-i*gap),last=start+Math.min(end-start,half-i*gap)
+     if(last>first)band(first,last,d=>side*(i*gap+d-start))
+    }
+   }
+  }
+  hatch(1.75,5.66,2.83,1.97)
+  hatch(-12.6,-5.32,5.37,2.14)
+  ink.grate(at,-1.74)
+  ink.grate(at,10.21)
+  // The vlog shows a long run of white braking bars just uphill of the drain.
+  for(let j=0;j<17;j++){
+    const d=11.4+j*.78
+    ink.stroke(at,d,d+.179,-3.07,3.07,'#f3f1e9')
+  }
+  ink.finish()
   // The uphill road carries a low parapet, interrupted across the full
   // width of the pedestrian landing. Its beams follow the road grade.
   for(let i=5;i<north.length-1;i++)for(const k of [0,1]){
@@ -156,9 +205,9 @@ function courtside(strip,north){
   // Level paths outside the two return wings. The street-side path
   // rejoins the lower, gate-side part of the road, before the incline.
   const cut=(t)=>north[0][1].map((x,i)=>x+t*(north[1][1][i]-x))
-  const side=(t)=>north[0][2]+t*(north[1][2]-north[0][2])
+  const side=t=>gateRise(26+(crestD-26)*t)
   strip([section(cut(.015),cut(.277),[side(.015),side(.277)]),along(-133,-81,-76.4),
-    along(-121,-80,-75.4),along(-101,-73.5,-68.9),along(-91,-69,-64.4),along(-60.85,-69,-64.4)])
+    along(-121,-80,-75.4),along(-101,-73.5,-68.9),along(-91,-69,-64.4),along(-60.85,-69,-64.4)],{depth:-6.2})
   // On the southbound runs lane() puts the positive-X edge first.
   // Keep that order through each handoff from the dormitory frame.
   strip([along(-54.5,-49.9,-55.2),along(-9,-50.9,-56.2),along(39,-50.9,-56.2),lane(...westMouth,westWidth,90)])

@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {texture} from './shapes.js'
+import {approach} from './hill.js'
+import {X,Z} from './places.js'
 
 // The residential paths and promenade meet at these two grade changes.
 // Guide coordinates are in pixels. Widths and the six-tile repeat are metres.
@@ -7,35 +9,87 @@ export const westMouth=[315,1106],westWidth=5.3
 export const eastMouth=[558,1108],eastTurn=[572,1120],eastWidth=6.04
 export const eastAngle=Math.atan2(eastTurn[1]-eastMouth[1],eastTurn[0]-eastMouth[0])
 
+// Grey-pink granite, fine transverse grooves and dark inlays seen at the
+// dining hall and at Fenghua. One course = 0.90 m in the model. The avenue
+// uses a wider strip of the same pattern, so its width can vary independently.
+export const pavingRepeat=5.4
+const pixels=96, courses=6
+export function granitePaving(columns=courses,inlay){
+  const map=texture(columns*pixels,courses*pixels,(c,w,h)=>{
+    const tones=['#d1ccc7','#cfc8c3','#d5ceca','#cec9c4','#d6d0ca','#d2ccc6']
+    if(inlay){
+      inlay(c,w,h)
+      c.globalCompositeOperation='source-atop'
+    }else{
+      c.fillStyle='#948a84'
+      c.fillRect(0,0,w,h)
+      for(let i=0;i<columns;i++)for(let j=0;j<courses;j++){
+        const x=i*pixels,y=j*pixels
+        c.fillStyle=tones[(i*5+j*11+i*j)%tones.length]
+        c.fillRect(x+.6,y+.6,pixels-1.2,pixels-1.2)
+        c.fillStyle='#fff8ed7d'
+        c.fillRect(x+1,y+1,pixels-2,.8)
+      }
+    }
+    // The saw cuts continue through the red stone. Fine parallel grooves
+    // resolve at eye level and fade together through the texture mipmaps.
+    for(let y=0;y<h;y+=pixels/3){
+      c.fillStyle='#5849494f'
+      c.fillRect(0,y+.7,w,.85)
+      c.fillRect(0,y+2.55,w,.85)
+      c.fillStyle='#fff9f055'
+      c.fillRect(0,y+3.43,w,.62)
+    }
+    // Seeded mineral flecks leave placement of the trees independent of
+    // whether the canvas is painted in browser or stubbed for walk tests.
+    const image=c.getImageData?.(0,0,w,h)
+    if(!image?.data)return
+    const data=image.data
+    let seed=8491
+    for(let i=0;i<data.length;i+=4){
+      seed=(Math.imul(1664525,seed)+1013904223)>>>0
+      if(!data[i+3])continue
+      const grain=((seed>>>24)-127.5)*.152
+      data[i]+=grain
+      data[i+1]+=grain
+      data[i+2]+=grain
+    }
+    c.putImageData(image,0,0)
+  })
+  map.wrapT=T.RepeatWrapping
+  map.wrapS=inlay?T.ClampToEdgeWrapping:T.RepeatWrapping
+  return new T.MeshLambertMaterial({map,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:inlay?-2:-1,
+    polygonOffsetUnits:inlay?-3:-1,transparent:!!inlay,depthWrite:!inlay,alphaTest:inlay ? .035 : 0})
+}
+
 let material
 export function walkwayMaterial(){
-  if(material)return material
-  const map=texture(384,384,(c,w)=>{
-    c.fillStyle='#bdb3a4';c.fillRect(0,0,w,w)
-    const stone=['#e4dfd2','#e9e2d5','#ebe6da','#e4ded2']
-    for(let i=0;i<6;i++)for(let j=0;j<6;j++){
-      const x=i*64,y=j*64
-      c.fillStyle=stone[(i+j*3+i*j)%4]
-      c.fillRect(x+1,y+1,63,63)
-      c.fillStyle='#f6f0e3';c.fillRect(x+1,y+1,63,1)
-    }
-  })
-  map.wrapS=map.wrapT=T.RepeatWrapping
-  material=new T.MeshLambertMaterial({map,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})
-  material.name='pedestrianPaving'
+  if(!material){
+    material=granitePaving()
+    material.name='pedestrianPaving'
+  }
   return material
 }
 
-// Project from the actual world vertices, not path length or strip width.
-// Even oblique joins share identical tile courses and grout lines.
-export function projectPaving(geometry,repeat=5.4,frame){
+// Set out the whole tiled forecourt on the Yuanhang straight. All adjoining
+// strips use this grid, even when the inlay turns towards the entrance.
+// Non-paving textures retain their own world grid.
+const origin=new T.Vector2(X(approach[4][0]),Z(approach[4][1]))
+const axis=new T.Vector2(...approach[5]).sub(new T.Vector2(...approach[3])).normalize()
+export function projectPaving(geometry,repeat=pavingRepeat,frame){
   const pos=geometry.attributes.position,uv=new Float32Array(pos.count*2)
   const point=new T.Vector3()
   for(let i=0;i<pos.count;i++){
     point.fromBufferAttribute(pos,i)
     if(frame)point.applyMatrix4(frame)
-    uv[i*2]=point.x/repeat
-    uv[i*2+1]=point.z/repeat
+    if(repeat===pavingRepeat){
+      const x=point.x-origin.x,z=point.z-origin.y
+      uv[i*2]=(-x*axis.y+z*axis.x)/repeat
+      uv[i*2+1]=(x*axis.x+z*axis.y)/repeat
+    }else{
+      uv[i*2]=point.x/repeat
+      uv[i*2+1]=point.z/repeat
+    }
   }
   geometry.setAttribute('uv',new T.BufferAttribute(uv,2))
 }

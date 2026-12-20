@@ -1,7 +1,9 @@
 import * as T from 'three'
 import {X,Z,rad} from './places.js'
 import {anchor,box,root,shape} from './shapes.js'
-import {gymStations,gymDoor,gymAngle} from './gym-route.js'
+import {gymStations,gymDoor,gymAngle,returnStation} from './gym-route.js'
+import {shadeTree,flower,lamp} from './hill-verges.js'
+import {localHill} from './hill.js'
 import {gymLocal} from './gym-access.js'
 
 // Infill the two pockets between the carriageway and the uphill wall, leaving
@@ -44,7 +46,10 @@ function galleryEdges(panel){
    const count=Math.round((q.x-p.x)/1.15)
    for(let j=0;j<count;j++){
     const [x,y,z]=local(mix(p,q,(j+.5)/count),.5)
-    shape(frame,'shrub',i%3===1?'#54944e':'#68a44b',x,y+.13,z,1,.66,1.04,0,'leaves')
+    if(x>10&&j%2===0){
+     box(frame,'#e3dbcc',x,y+.23,z,.95,.48,.72)
+     flower(frame,x,y+.32,z,j)
+    }else shape(frame,'shrub',i%3===1?'#54944e':'#68a44b',x,y+.13,z,1,.66,1.04,0,'leaves')
    }
   }
   for(const p of [strip[0],strip.at(-1)]){
@@ -53,9 +58,51 @@ function galleryEdges(panel){
  }
 }
 
+// A short parking apron extends straight past the bend. The Vlog shows
+// parked cars beyond the left turn. The visible junction is reproduced,
+// while the extent of the parking bays is estimated.
+function parkingApron(pave,panel,edge){
+ const height=32.22
+ function at(l,c){
+  const [u,v]=localHill(l,c)
+  return [X(u),height,Z(v)]
+ }
+ const A=at(-312,228.27),B=at(-312,245),C=at(-347,245),D=at(-347,228.27)
+ const join=returnStation-14
+ const front=i=>edge(gymStations[i],-1)
+ pave(A,B,C,D)
+ for(let i=join;i<returnStation;i++)pave(front(i),front(i+1),A)
+ pave(A,B,front(join))
+ const side=(a,b)=>{
+  const low=([x,y,z])=>[x,y-8,z]
+  panel('#b2a18a',a,low(a),low(b),b)
+ }
+ for(const [a,b] of [[B,C],[C,D],[D,A],[A,front(returnStation)],[B,front(join)]])side(a,b)
+ const g=anchor(D[0],height,D[2],-14)
+ box(g,'#d0c3aa',8.05,.044,.04,16.2,.19,.23)
+ box(g,'#d0c3aa',8.05,.044,7.61,16.15,.19,.23)
+ box(g,'#c9b997',.24,.18,3.86,.54,.42,7.63)
+ for(let i=0;i<7;i++)flower(g,.26,.28,.67+i,1+i)
+ for(let i=0;i<3;i++){
+  const x=3.14+i*5.46
+  box(g,'#f9eee0',x+2.54,.007,1.34,.085,.016,2.48)
+  const car=anchor(x,0,1.36,0,g)
+  const c=['#ece8de','#466788','#d9e0e1'][i]
+  box(car,c,0,.628,0,4.36,.76,1.81)
+  box(car,'#38505c',0,1.202,0,2.69,.54,1.73)
+  box(car,c,0,1.502,0,2.49,.093,1.76)
+  for(const s of [-1,1]){
+   box(car,'#f9f4cf',-2.2,.69,.54*s,.045,.19,.46)
+   box(car,'#a12e25',2.19,.73,.56*s,.05,.2,.48)
+   for(const t of [-1,1])shape(car,'cylinder','#414544',1.39*t,.34,.869*s,.64,.227,.64,0,'body',90)
+  }
+ }
+ for(const d of [1.36,7.5,13.66])shadeTree(g,d,.06,7.63,Math.floor(d),1.22)
+}
+
 // Build the pavement, road markings and retaining edges from common sections.
 // A section remains normal to the centreline through the hairpin.
-export function gymRoad(pave){
+export function gymRoad(pave,ink){
  const pos=[],paint=[],indices=[],color=new T.Color()
  const end=gymStations.at(-1).dist
  function panel(shade,a,b,c,d){
@@ -69,16 +116,23 @@ export function gymRoad(pave){
  }
  const loc=(p,w,h=0)=>[X(p.u)+p.nx*w,p.y+h,Z(p.v)+p.nz*w]
  const edge=(p,s,d=0,h=0)=>loc(p,(p.half+d)*s,h)
+ parkingApron(pave,panel,edge)
  const previous=[-10,-10]
  for(let i=1;i<gymStations.length;i++){
   const a=gymStations[i-1],b=gymStations[i]
-  const mouth=a.dist>end-6
+  const mouth=a.dist>end-3
   const lobby=a.y===gymDoor.level&&b.y===gymDoor.level
   pave(edge(a,-1),edge(a,1),edge(b,1),edge(b,-1))
-  if(!mouth&&!lobby)
-   panel('#f4bd38',loc(a,-.075,.019),loc(a,.075,.019),loc(b,.075,.019),loc(b,-.075,.019))
+  const at=(d,w)=>{
+   const t=(d-a.dist)/(b.dist-a.dist),x=loc(a,w),y=loc(b,w)
+   return x.map((v,k)=>v+(y[k]-v)*t)
+  }
+  if(a.dist<40)ink.stroke(at,a.dist,b.dist,-.065,.065,'#e3ca87')
+  else ink.dashed(at,a.dist,b.dist,1)
+  for(const start of [5.6,12.8,67,75])ink.comb(at,a.dist,b.dist,start)
   for(const s of [-1,1]){
    const A=(d,h)=>edge(a,s,d,h),B=(d,h)=>edge(b,s,d,h)
+   if(s===-1&&i>returnStation-14&&i<=returnStation)continue
    // Vertical aprons and a limestone coping cover the edge of the cut.
    panel('#b4a28f',A(0,0),B(0,0),B(0,-18),A(0,-18))
    if(mouth||lobby&&s<0)continue
@@ -91,6 +145,29 @@ export function gymRoad(pave){
    const run=Math.hypot(u-x,w-z),rise=v-y,heading=Math.atan2(w-z,u-x)/rad
    const g=anchor(x,y,z,heading)
    const beam=(shade,h,t)=>box(g,shade,run/2,rise/2+h,0,Math.hypot(run,rise)+.034,t,t,0,'body',Math.atan2(rise,run)/rad)
+   // The downhill footage shows a tree-lined retaining wall opposite
+   // the entrance, then a low bed between the two roads at the bend.
+   if(s===1&&(a.dist<38||a.dist>end-73)){
+    const ang=Math.atan2(rise,run)/rad
+    const length=Math.hypot(run,rise)+.035
+    box(g,'#b3a68e',run/2,rise/2-.84,.67,length,2.45,1.32,0,'body',ang)
+    const n=Math.ceil(run/.93)
+    for(let k=0;k<n;k++){
+     const f=(k+.5)/n
+     flower(g,run*f,rise*f+.28,.55,k+i)
+    }
+    if(i%3===1)shadeTree(g,.24,0,1.13,i,1.27)
+    if(i%11===0)lamp(g,run*.49,rise*.49,1)
+    continue
+   }
+   // The stepped red boundary wall immediately behind the verge protects
+   // this side. Do not erect another guardrail in front of it.
+   if(s===-1&&i>returnStation){
+    const L=Math.hypot(run,rise),angle=Math.atan2(rise,run)/rad
+    box(g,'#bbac96',run/2,rise/2-.4,-.68,L+.024,.96,1.42,0,'body',angle)
+    if(i%4===0)flower(g,run/2,rise/2+.03,-.61,i)
+    continue
+   }
    beam('#775a43',1.05,.105)
    beam('#917456',.63,.065)
    const post=t=>box(g,'#80654c',run*t,.59+rise*t,0,.096,.92,.096)

@@ -2,8 +2,10 @@
 // behind 远翔楼 and the lower housing streets are inferred from the aerial view.
 import * as T from 'three'
 import {unit,X,Z,rad} from './places.js'
-import {root,texture,tree} from './shapes.js'
-import {localHill,elevation,nearest,BASE,RISE,stairs,shortcut,familyDepth,familyEdge} from './hill.js'
+import {root,texture,tree,anchor,shape,box,sign,plane} from './shapes.js'
+import {localHill,elevation,bankHeight,nearest,BASE,RISE,stairs,shortcut,familyDepth,familyEdge,fieldLaneLift} from './hill.js'
+import {shadeTree} from './hill-verges.js'
+import {markings} from './hill-markings.js'
 import {gymClear,gymRoute} from './gym-route.js'
 
 const roads=[
@@ -11,13 +13,14 @@ const roads=[
  [13,[-82,291],[-57,313],[-16,338],[41,372],[56,374],[72,345],[81,324],[98,305],[119,251],[159,163],[186,121],[211,65]],
  [16,[-140.66,303.74],[-128,294],[-92,292],[-82,291],[-76.7,288.8]],
  [9,[-142,294],[-137,301],[-131,309]],
- [9,[-82,291],[-94,267],[-99,236],[-107,198],[-110,165],[-110,137],[-107,107],[-96,96]],
+ // Foot of the long-stair plaza to the vehicle junction at the blue rail.
+ [12,[-82,291],[-90,276],[-95,258],[-98,245],[-104,234],[-104,223]],
  // The visitor side of the refectory and the exposed end of field 2.
  [12,[-199,-76],[-180,-66],[-165,-47],[-158,-53],[-136,-74],[-130,-85],[-130,-97]],
  [10,[-199,-105],[-199,-76],[-199,-35],[-181,-25],[-165,-47]],
- [7,[-181,-25],[-172,0],[-168,25],[-162,41],[-151,57],[-136,69],[-125,76],[-115,80.5],[-104,87],[-96,96],[-64,99],[-48,115],[-44,150],[-38,183],[-23,220],[-18,247],[3,269],[32,292],[39,301],[47,307],[61,315],[81,324]],
+ [7,[-181,-25],[-176,1],[-167,26],[-157,50],[-150,61],[-143,67],[-126,77],[-118,80.2],[-114,82.65],[-111,85],[-109,88],[-107,91],[-96,96],[-64,99],[-48,115],[-44,150],[-38,183],[-23,220],[-7,237],[6,266],[32,292],[39,301],[47,307],[61,315],[81,324]],
  [7,[-64,99],[-40,94],[64,94],[102,94],[125,82],[141,69],[154,52],[162,34]],
- [7,[-31,255],[-18,247],[14,215],[48,193],[68,172],[102,94]],
+ [7,[-10,240],[-7,237],[14,215],[48,193],[68,172],[102,94]],
  [8,[-38,183],[10,181],[53,181],[68,172]],
  [9,[68,172],[38,253],[32,292]],
  [7,[162,34],[177,26],[194,41],[211,65]],
@@ -51,15 +54,25 @@ function apron(u,v,angle,halfLength,offset,width){
  roads.push([width/unit,at(-halfLength),at(halfLength)])
 }
 apron(465,455,40,9.8,12.85,5.8)
-apron(465,455,40,6.1,-12.85,5.8)
+apron(465,455,40,5.35,-24.28,3.24)
 apron(648,514,108,21.9,9.15,6.94)
-// The last curve joins the grey carriageway rather than terminating on the
-// stair apron. Keep the pedestrian forecourt to the west of the bend.
-const approach=gymRoute.slice(-6).map(([u,v])=>[
- (u-449)*.97029573-(v-181)*.2419219,(u-449)*.2419219+(v-181)*.97029573
-])
-const junction=[17.3,...approach,roads[1][3],roads[1][4]]
-roads.push(junction)
+// The lane at the red retaining wall turns north past the blue railing.
+// Allow a neck between the end of the west teaching wing and the fence.
+// The light stone plaza branches from the inside of the corner.
+const [gu,gv]=gymRoute.at(-1)
+const start=[(gu-449)*.97029573-(gv-181)*.2419219,(gu-449)*.2419219+(gv-181)*.97029573]
+const corner=Array.from({length:11},(_,i)=>{
+ const a=i*Math.PI/20
+ return [-116+12*Math.sin(a),223+12*Math.cos(a)]
+})
+const junction=[16.45,[start[0]-1.9,start[1]],...corner,[-104,204]]
+const taper=[13.45,[-104,204],[-106.85,192]]
+const northLane=[10.35,[-106.85,192],[-108.8,185],[-110.1,174],[-110.35,163],[-110.35,150],[-110.35,124],[-109.6,110],[-107,97],[-107,91]]
+const fieldLane=[8.55,[-107,91],[-109,88],[-111,85],[-114,82.65],[-118,80.2],[-126,77],[-143,67],[-150,61],[-157,50],[-167,26],[-176,1],[-181,-25],[-191,-29],[-196,-33],[-199,-39],[-199,-105]]
+const courtLink=[15,[-105,118],[-89,118],[-67,118],[-48,115]]
+// Paved apron across the end of the teaching wing, up to the through lane.
+const endApron=[13,[-101,142],[-77,136],[-58,132],[-46,132]]
+roads.push(junction,taper,northLane,fieldLane,courtLink,endApron)
 const lower=[
  [9,[-379,119],[-343,116],[-308,111],[-280,107],[-247,103],[-210,97],[-183,94],[-163,92]],
  [7,[-346,-2],[-210,-2],[-191,45],[-183,94]],
@@ -88,23 +101,31 @@ function paint(c,routes,x,z,scale){
  for(const [trim,color] of [[0,'#b4a793'],[.46,'#fff6dc'],[1.59,'#c5b7a7']]){
   for(const path of routes)line(path,trim,color)
  }
- for(const r of routes)line(r,2.06,r===roads[0]?'#aeb1b0':r[0]>=10?'#d8c2ab':'#e4d4bf')
+ for(const r of routes)line(r,2.06,r[0]>=10?'#ded7cb':'#e4dacf')
  // Staggered expansion joints in the stone, restricted to paved pixels.
  c.globalCompositeOperation='source-atop'
  c.beginPath()
- for(let j=-50;j<=166;j++){
-  const y=j*3
+ for(let j=-75;j<=250;j++){
+  const y=j*2
   c.moveTo(-402,y);c.lineTo(256,y)
-  for(let i=-68;i<44;i++){
-   const x=i*6+(j%2)*3
-   c.moveTo(x,y);c.lineTo(x,y+3)
+  for(let i=-101;i<66;i++){
+   const x=i*4+(j%2)*2
+   c.moveTo(x,y);c.lineTo(x,y+2)
   }
  }
- c.strokeStyle='#89765958';c.lineWidth=.126;c.stroke()
+ c.strokeStyle='#897e7357';c.lineWidth=.102;c.stroke()
  if(routes===roads){
-  // Pale edge lines on the two-way lane, with the centre left open for walkers.
-  for(const road of [roads[0],junction,carLane])line(road,2.38,'#f5ece0')
-  for(const road of [roads[0],junction,carLane])line(road,3.08,'#a9adad')
+  // Paint all road beds together so branch lines do not cross the lane.
+  const lanes=[junction,taper,northLane,fieldLane,carLane]
+  for(const road of lanes)line(road,1.23,'#707981')
+  for(const road of lanes)line(road,1.76,'#f7f3e7')
+  for(const road of lanes)line(road,2.36,'#94999f')
+  c.save()
+  c.lineCap='butt'
+  c.setLineDash([3.78,6.87])
+  const route=[...junction.slice(1),...taper.slice(2),...northLane.slice(2),...fieldLane.slice(2)]
+  line([1,...route],.72,'#f5d684')
+  c.restore()
   // The terrace must terminate at the last riser, not cover the last flight.
   c.save()
   c.rotate(14*rad);c.translate(stairs[1][0]-449,stairs[1][1]-181);c.rotate(stairAngle)
@@ -140,7 +161,9 @@ function pathEdges(routes,paths,x,z,dx,dz,cols){
    const r=point(t)
    const inside=q=>paths.userData.walkMask(q[0],q[2])
    if(inside(l)&&inside(r)){
-    const low=q=>[q[0],q[1]-1.55,q[2]]
+    // The east wing now sits a storey below the path. At every terrain
+    // triangle crossing take the retaining face into the actual soil.
+    const low=([x,y,z])=>[x,Math.min(y-1.55,bankHeight(x/unit+432,z/unit+1025)-.24),z]
     faces.push(...l,...r,...low(l),...low(l),...r,...low(r))
    }
    l=r
@@ -183,6 +206,10 @@ function pathEdges(routes,paths,x,z,dx,dz,cols){
 // backing at each corner, leaving the lower street and the gym lane clear.
 function terraceBase(){
  const edge=familyEdge.map(([u,v])=>new T.Vector2(X(u),Z(v)))
+ // Continue the high school shelf only as far as the start of the
+ // downward grade. Beyond it the stepped wall follows the road.
+ const [ex,ez]=localHill(-146,224)
+ edge[edge.length-1].set(X(ex),Z(ez))
  const sides=edge.slice(1).map((q,i)=>{
   const d=q.clone().sub(edge[i]).normalize()
   return {n:new T.Vector2(d.y,-d.x),w:i===edge.length-2?1.07:5.72}
@@ -193,6 +220,13 @@ function terraceBase(){
   const dot=a.n.dot(b.n),k=(b.w-dot*a.w)/(1-dot*dot)
   return q.clone().addScaledVector(a.n,a.w-dot*k).addScaledVector(b.n,k)
  })
+ // Widen the shelf only under the new corner. The lower housing streets
+ // remain on the other side of the retaining wall 12 m below this shoulder.
+ const rim=(l,c)=>{
+  const [u,v]=localHill(l,c)
+  return new T.Vector2(X(u),Z(v))
+ }
+ back.splice(back.length-2,1,rim(-103.57,235.5),rim(-145,235.5))
  const outline=new T.Shape([...edge,...back.reverse()].map(q=>new T.Vector2(q.x,-q.y)))
  const geo=new T.ExtrudeGeometry(outline,{depth:21,bevelEnabled:false})
  geo.rotateX(-Math.PI/2)
@@ -216,13 +250,14 @@ function paving(routes,left,top,cols,rows,scale){
   const u=x+(i%(cols+1))*dx,v=z+Math.floor(i/(cols+1))*dz
   let y=elevation(u,v,true)+.093
   if(routes===roads){
+   if(v>370&&v<515&&u>450&&u<650)y=Math.max(y,elevation(u,v)+.093)
    // A terrace cap covers the steep shoulder along the blue fence.
    if(Math.hypot(u-shortcut[2][0],v-shortcut[2][1])<15)y=BASE+RISE+.093
-   if(familyDepth(u,v)>-22&&u<435&&v<472)y=BASE+RISE+.115
+   if(familyDepth(u,v)>-22&&u<435&&v<472)y=BASE+RISE+fieldLaneLift((u-449)*.2419219+(v-181)*.97029573)+.115
    const dist=Math.hypot(u-stairs[1][0],v-stairs[1][1])
    if(dist<25)y=Math.max(y,BASE+RISE+.093+(.27-.093)*Math.min(1,(25-dist)/12))
    // Cut back the stair landing's raised shoulder at the road mouth.
-   if(u>370&&!gymClear(u,v,3.5))y=Math.min(y,BASE+RISE+.093)
+   if(!gymClear(u,v,3.5))y=Math.min(y,BASE+RISE+.093)
   }
   p.setY(i,y)
  }
@@ -248,10 +283,59 @@ function paving(routes,left,top,cols,rows,scale){
  root.add(paths)
  pathEdges(routes,paths,x,z,dx,dz,cols)
 }
+// Aerial of the end of the teaching wing. Align the paired transverse
+// markings and the grated drain with the carriageway in the narrow section.
+function wingJunction(){
+ const ink=markings()
+ const at=(d,w)=>{
+  const c=151-d/unit
+  const l=-110.35+Math.max(c-150,0)*.05
+  const [u,v]=localHill(l+w*.636/unit,c)
+  return [X(u),BASE+RISE+fieldLaneLift(c)+.115,Z(v)]
+ }
+ for(const start of [-6.6,3.2])ink.comb(at,-10,12,start)
+ ink.grate(at,10.3)
+ ink.finish()
+ // Shade the garden approach and keep the canopies off the track.
+ const grove=[[-87,105],[-78,106],[-67,105],[-59,111],
+  [-90,130],[-80,129],[-66,126],[-57,124.5]]
+ for(const [i,[l,c]] of grove.entries()){
+  const [u,v]=localHill(l,c)
+  const g=anchor(X(u),bankHeight(u,v),Z(v),-14)
+  shadeTree(g,0,.06,0,i,1.17+i%3*.18)
+  for(const s of [-1,1])shape(g,'shrub',i%2?'#587d37':'#7a9c42',s*.83,.46,0,1.72,.91,1.42,0,'leaves')
+ }
+ // Freestanding display at the inside of the junction.
+ const [u,v]=localHill(-95,104)
+ const screen=anchor(X(u),bankHeight(u,v),Z(v),-46)
+ box(screen,'#617580',0,1.68,0,.295,3.5,.28)
+ box(screen,'#c4cdca',0,3.05,0,4.1,2.46,.25)
+ box(screen,'#364553',0,3.05,-.131,3.93,2.3,.031)
+ // The display in the walking video cycles school messages. Use a generic
+ // campus title, as individual lines cannot be read reliably at this scale.
+ const board=texture(512,288,c=>{
+  c.fillStyle='#d32e23';c.fillRect(0,0,512,288)
+  c.fillStyle='#fff5dd';c.beginPath();c.moveTo(0,102);c.lineTo(512,12)
+  c.lineTo(512,198);c.lineTo(0,256);c.closePath();c.fill()
+  c.fillStyle='#b32322';c.font='bold 43px Microsoft YaHei';c.textAlign='center'
+  c.fillText('四川省绵阳中学',256,131)
+  c.font='25px Microsoft YaHei';c.fillText('高 三 园 区',256,173)
+ })
+ plane(screen,board,0,3.05,.146,3.93,2.3)
+ const [a,b]=localHill(-71,104)
+ const post=anchor(X(a),bankHeight(a,b),Z(b),-26)
+ box(post,'#87513d',0,1.67,0,.154,3.34,.154)
+ for(const [i,name] of ['第二运动场','远翔楼','体育馆'].entries()){
+  const f=anchor(0,2.86-i*.34,0,62*i,post)
+  box(f,'#884b37',-.49,0,0,1.56,.28,.09)
+  sign(f,name,-.49,0,.049,1.04,.181,'#fff7da','transparent')
+ }
+ for(let j=0;j<5;j++)shape(screen,'shrub',j%2?'#649050':'#769e4d',j*.77-1.54,.43,0,1.16,.86,1.26,0,'leaves')
+}
 function vergeTrees(){
  const rows=[
-  [-189,-101,-189,-80],[-182,-47,-177,-39],[-103,110,-75,111],
-  [-94,167,-75,240],[-63,139,-48,186],[-57,117,-33,116],
+  [-184,-94,-183,-73],[-182,-47,-177,-39],[-103,110,-75,111],
+  [-63,139,-48,186],[-57,117,-33,116],
   [-26,196,12,196],[0,233,23,211],[20,259,29,228],
   [54,233,66,198],[80,169,99,129],[114,99,127,91],
   [134,267,183,158],[53,288,75,229],[100,206,125,154],
@@ -271,6 +355,7 @@ function vergeTrees(){
 }
 export function upperPaths(){
  terraceBase()
+ wingJunction()
  paving(roads,100,61,102,81,4)
  paving(lower,100,79,45,44,4)
  vergeTrees()

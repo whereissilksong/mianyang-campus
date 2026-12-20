@@ -279,3 +279,10 @@ body:has(#roamHud.reading) #scene{cursor:default}
 @media(max-width:339px){
  #bottomLeft svg,#roam svg{display:none}
 }
+
+#showerCard{position:absolute;bottom:calc(var(--edge) + 67px);left:50%;transform:translateX(-50%);padding:10px 16px;gap:9px;color:#164483;font-weight:600;white-space:nowrap;font-size:14px}
+#showerCard kbd{background:#2261dd;color:white;border:0;width:22px;height:22px}
+#showerCard[hidden],.reading #showerCard{display:none}
+@media (max-width:1050px){.roamHelp{gap:9px;font-size:11px}.roamHelp span{gap:4px}.roamHelp span:nth-child(5){display:none}}
+@media (max-width:750px),(pointer:coarse){#showerCard{bottom:calc(var(--edge) + 22px);font-size:12px;padding:9px 12px}#showerCard kbd{display:none}}
+@media(max-width:540px){#showerCard{bottom:calc(150px + env(safe-area-inset-bottom));padding:10px 15px}}

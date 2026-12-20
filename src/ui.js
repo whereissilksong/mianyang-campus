@@ -1,4 +1,4 @@
-import {createElement,Search,Box,Layers,School,ChartNoAxesCombined,Info,Maximize,Minimize,Sun,Moon,ChevronRight,Plus,Minus,SquareParking,MapPinned,Landmark,Coffee,GraduationCap,Volleyball,Trees,Navigation,Tags,Map,Scan,Mouse,MousePointer2,RotateCcw,Route,Play,Pause,X,LocateFixed,ChevronDown,ArrowUpRight,Check,Building2,Mountain,Upload,Download,Footprints,ArrowLeft,Clock3,ChevronUp,PanelRightClose,BookOpen,House,Eye,EyeOff,Compass,ListFilter,Ellipsis} from 'lucide'
+import {createElement,MessageCircle,Gamepad2,Trophy,Timer,Medal,Soup,Mic,Send,Users,Hand,MailOpen,Search,Box,Layers,School,ChartNoAxesCombined,Info,Maximize,Minimize,Sun,Moon,ChevronRight,Plus,Minus,SquareParking,MapPinned,Landmark,Coffee,GraduationCap,Volleyball,Trees,Navigation,Tags,Map,Scan,Mouse,MousePointer2,RotateCcw,Route,Play,Pause,X,LocateFixed,ChevronDown,ArrowUpRight,Check,Building2,Mountain,Upload,Download,Footprints,ArrowLeft,Clock3,ChevronUp,PanelRightClose,BookOpen,House,Eye,EyeOff,Compass,ListFilter,Ellipsis} from 'lucide'
 import {views} from './scene.js'
 import overview from '../assets/overview.webp'
 import gate from '../assets/gate.webp'
@@ -7,7 +7,7 @@ import fountain from '../assets/fountain.webp'
 import steps from '../assets/steps.webp'
 import xiang from '../assets/xiang.webp'
 export const previews={overview,gate,track1,fountain,steps,xiang}
-const glyphs={Search,Box,Layers,School,ChartNoAxesCombined,Info,Maximize,Minimize,Sun,Moon,ChevronRight,Plus,Minus,SquareParking,MapPinned,Landmark,Coffee,GraduationCap,Volleyball,Trees,Navigation,Tags,Map,Scan,Mouse,MousePointer2,RotateCcw,Route,Play,Pause,X,LocateFixed,ChevronDown,ArrowUpRight,Check,Building2,Mountain,Upload,Download,Footprints,ArrowLeft,Clock3,ChevronUp,PanelRightClose,BookOpen,House,Eye,EyeOff,Compass,ListFilter,Ellipsis}
+const glyphs={MessageCircle,Gamepad2,Trophy,Timer,Medal,Soup,Mic,Send,Users,Hand,MailOpen,Search,Box,Layers,School,ChartNoAxesCombined,Info,Maximize,Minimize,Sun,Moon,ChevronRight,Plus,Minus,SquareParking,MapPinned,Landmark,Coffee,GraduationCap,Volleyball,Trees,Navigation,Tags,Map,Scan,Mouse,MousePointer2,RotateCcw,Route,Play,Pause,X,LocateFixed,ChevronDown,ArrowUpRight,Check,Building2,Mountain,Upload,Download,Footprints,ArrowLeft,Clock3,ChevronUp,PanelRightClose,BookOpen,House,Eye,EyeOff,Compass,ListFilter,Ellipsis}
 export const $=s=>document.querySelector(s)
 export const $$=s=>Array.from(document.querySelectorAll(s))
 export function icon(name,size=18){
@@ -41,7 +41,8 @@ export function layout(){
  </header>
  <div class="finders"><div class="searchBox glass">${icon('Search',20)}<input type="search" id="search" placeholder="搜索建筑、场馆或景点" autocomplete="off" aria-label="搜索地点"><kbd>/</kbd></div>
  <button class="glass layerBtn" id="layers">${icon('Layers')}<span>图层</span>${icon('ChevronDown',15)}</button>
- <button id="roam" class="glass" title="自由行走 (F)">${icon('Footprints',19)}自由行走</button></div>
+ <button id="roam" class="glass" title="自由行走 (F)">${icon('Footprints',19)}自由行走</button>
+ <button id="playDoor" class="glass" title="校园玩法 (M)" aria-label="校园玩法">${icon('Gamepad2',20)}<span>校园玩法</span></button></div>
  <aside id="floating" class="glass" hidden></aside>
  <aside id="side" class="glass" hidden></aside>
  <div class="tools">
