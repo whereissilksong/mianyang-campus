@@ -19,6 +19,8 @@
 
 点击[联机入口](https://whereissilksong.github.io/mianyang-campus/himianyangzhongxue/)即可和同学进入同一座校园。也可以在三维校园首页按 **M**，选择「加入校园」。同一房间最多容纳 100 名真人，另有 30 名可在设置中隐藏的模拟学生。
 
+手机上建议用新版 Safari、Chrome 或 Edge 打开[联机入口](https://whereissilksong.github.io/mianyang-campus/himianyangzhongxue/)。若 12 秒后仍在加载，可点「直接打开联机版」跳过嵌入页面，或进入单人校园。设备不支持 WebGL 2 时仍可查看手绘地图。
+
 首次进入联机房间时，系统会自动分配一个随机昵称。用同一浏览器和入口重新打开会沿用昵称。清除站点数据、更换浏览器或使用无痕窗口可能会重新分配。
 
 | 玩法 | 如何参与 |

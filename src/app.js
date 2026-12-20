@@ -92,7 +92,11 @@ function pinsOnScreen(pose,project,W,H,isFlat){
  for(const p of all){p.button.hidden=true;p.wire.g.style.display='none'}
  if(state.atlas)fullGuide(points,W,H)
  else ordinaryGuide(points,W,H,panel,mobile,pose.span>600)
- if(!window.ready){window.ready=true;$('#load').remove()}
+ if(!window.ready){
+  window.ready=true
+  $('#load').remove()
+  if(hosted)window.campusNotify?.('campus:ready')
+ }
 }
 function atlas(on){
  if(state.atlas===on)return
@@ -108,7 +112,10 @@ function openAtlas(){atlas(true)}
 function leaveAtlas(){atlas(false);go('overview')}
 refreshPins()
 try{model=createScene($('#scene'),{draw:pinsOnScreen,cancel:cancelAuto,pick:p=>{hidePop();if(p)choose(p);else if(state.selected)closePanel()}})}
-catch(e){$('#load').textContent='三维场景启动失败。请在支持 WebGL 2 的新版 Edge 或 Chrome 中打开。'+e.message;throw e}
+catch(e){
+ window.campusRecovery?.(/WebGL/i.test(e.message)?'webgl':'init',guide)
+ throw e
+}
 loadSchoolSeal(badgeImage,model.request)
 function hidePop() {floating.hidden=true;$('#layers').classList.remove('on')}
 function tab(t){

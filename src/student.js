@@ -126,7 +126,7 @@ function schoolbag(box,bag){
   '            W','         WWWW','      WWWWWB ','   WWWWWWBB  ',
   'WWWWWWWBWWB  ','  BBBBWWWW   ','     BWWWW   ','     BW W    ','     B       '
  ]
- for(const [i,row] of plane.entries())for(const run of row.matchAll(/W+|B+/g)){
+ for(const [i,row] of plane.entries())for(let pattern=/W+|B+/g,run;(run=pattern.exec(row));){
   const len=run[0].length
   box(bag,run[0][0]==='W'?white:'#8ae1f2',
    (run.index+len/2-6)*.012,1.163-i*.012,.211,len*.012,.012,.006)

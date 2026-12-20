@@ -1,3 +1,4 @@
+import {handheld,lowMemory} from './render-budget.js'
 import {observationSky} from './observatory-sky.js'
 import {roamRenderer} from './roam-render.js'
 import {createStudy} from './study.js'
@@ -26,13 +27,18 @@ export const views=[
 ]
 export function createScene(canvas,events){
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-400,400,250,-250,1,4900)
- const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,preserveDrawingBuffer:true,powerPreference:'high-performance'})
+ const renderer=new T.WebGLRenderer({canvas,antialias:!lowMemory,alpha:false,preserveDrawingBuffer:!handheld,powerPreference:'high-performance'})
+ canvas.addEventListener('webglcontextrestored',()=>{
+  renderer.shadowMap.needsUpdate=true
+  request()
+ })
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
  renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true
  const sun=new T.DirectionalLight('#fff5e5',2.48),sky=new T.HemisphereLight('#f3fcff','#e0edf9',1.75)
  sun.position.set(-460,630,315);sun.castShadow=true
  Object.assign(sun.shadow.camera,{left:-465,right:465,top:494,bottom:-494,near:30,far:1650})
- sun.shadow.mapSize.set(4096,4096);sun.shadow.normalBias=.17;sun.shadow.bias=-.00016
+ const shadowSize=Math.min(renderer.capabilities.maxTextureSize,lowMemory?1024:handheld?2048:4096)
+ sun.shadow.mapSize.set(shadowSize,shadowSize);sun.shadow.normalBias=.17;sun.shadow.bias=-.00016
  scene.background=new T.Color('#dfedf3')
  scene.add(sun,sky,root)
  landscape();buildings();landmarks();submit()
@@ -233,8 +239,8 @@ export function createScene(canvas,events){
    transition={from:{...pose},to,start:performance.now(),duration};request()
  }
  function resize(home=false){
-   W=canvas.clientWidth;H=canvas.clientHeight
-   renderer.setPixelRatio(free?scale*Math.min(1.15,1600/W):Math.min(2,Math.max(1.15,devicePixelRatio),2400/W));renderer.setSize(W,H,false)
+   W=Math.max(1,canvas.clientWidth);H=Math.max(1,canvas.clientHeight)
+   renderer.setPixelRatio(free?scale*Math.min(1.15,1600/W):Math.min(lowMemory?1:handheld?1.5:2,Math.max(1.15,devicePixelRatio),2400/W));renderer.setSize(W,H,false)
    if(!free&&(home||!pose)){isFlat=false;fly(preset('overview'),0)}
    else request()
  }

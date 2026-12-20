@@ -286,3 +286,16 @@ body:has(#roamHud.reading) #scene{cursor:default}
 @media (max-width:1050px){.roamHelp{gap:9px;font-size:11px}.roamHelp span{gap:4px}.roamHelp span:nth-child(5){display:none}}
 @media (max-width:750px),(pointer:coarse){#showerCard{bottom:calc(var(--edge) + 22px);font-size:12px;padding:9px 12px}#showerCard kbd{display:none}}
 @media(max-width:540px){#showerCard{bottom:calc(150px + env(safe-area-inset-bottom));padding:10px 15px}}
+
+#bootIssue{position:fixed;top:0;left:0;width:100%;height:100%;display:flex;overflow:auto;background:#eef5fa;z-index:1000;padding:32px 22px;color:#142f51;touch-action:pan-y pinch-zoom}
+#bootIssue>div{margin:auto;width:100%;max-width:490px;text-align:center}
+#bootIssue h1{font-size:24px;line-height:1.4;margin:0 0 14px}
+#bootIssue p{font-size:16px;line-height:1.65;color:#415e7e;margin:0 auto 22px}
+#bootIssue button{background:#185ac7;color:#fff;border-radius:10px;padding:12px 28px;font-weight:bold;font-size:16px}
+#bootIssue summary{color:#164f9f;cursor:pointer;font-weight:600;font-size:16px;padding:16px 0}
+#bootIssue img{width:100%;height:auto;border-radius:12px}
+
+@supports not (inset:0){
+ #stage,#markers,#ui,#load,#roamHud,#leads{left:0;right:0;bottom:0}
+ #markers,#ui,#load,#roamHud,#leads,.roaming #stage{top:0}
+}

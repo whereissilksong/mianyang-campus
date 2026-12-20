@@ -1,3 +1,4 @@
+import {handheld} from './render-budget.js'
 import {hillSigns} from './hill-signs.js'
 import {shadeTree,warning} from './hill-verges.js'
 import {gymAngle} from './gym-route.js'
@@ -72,7 +73,7 @@ function inside(x,y){
  return hit
 }
 function ground(){
- const map=texture(3120,3990,paint)
+ const map=handheld?texture(1560,1995,paint):texture(3120,3990,paint)
  const geo=new T.PlaneGeometry(2080*unit,2660*unit,300,406)
  geo.rotateX(-Math.PI/2)
  const pts=geo.attributes.position

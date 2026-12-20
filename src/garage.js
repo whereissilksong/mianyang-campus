@@ -1,3 +1,4 @@
+import {handheld} from './render-budget.js'
 import * as T from 'three'
 
 // Local frame of the first athletics field. The layout is illustrative, in metres.
@@ -48,10 +49,11 @@ function primitives(group) {
 
 function decal(group, width, height, w, h, draw, x, y, z, yaw, flat = false, slope = 0) {
   const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
+  const scale = handheld && Math.max(width,height)>2048 ? .5 : 1
+  canvas.width = Math.round(width*scale)
+  canvas.height = Math.round(height*scale)
   const c = canvas.getContext('2d')
-  c.scale(width / w, height / h)
+  c.scale(canvas.width / w, canvas.height / h)
   c.translate(w / 2, h / 2)
   c.textAlign = 'center'
   c.textBaseline = 'middle'

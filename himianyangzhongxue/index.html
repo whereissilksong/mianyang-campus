@@ -5,14 +5,76 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <title>绵阳中学 · 三维校园联机</title>
-<style>body{margin:0;background:#e7f4fa}iframe{display:block;position:fixed;inset:0;border:0;width:100%;height:100%}</style>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#eef5fa;color:#142f51;font:16px/1.6 "PingFang SC","Microsoft YaHei",sans-serif}
+iframe,#arrival{position:fixed;top:0;left:0;width:100%;height:100%;border:0}
+#arrival{background:#eef5fa;overflow:auto;display:flex;padding:24px 20px}
+[hidden]{display:none!important}
+main{width:100%;max-width:360px;margin:auto;text-align:center}
+img{display:block;width:100%;height:auto;border-radius:14px}
+h1{font-size:24px;line-height:1.4;margin:20px 0 10px}
+p{color:#415e7e;margin:0 auto 22px;max-width:20em}
+#busy:before{display:inline-block;content:"";width:13px;height:13px;border:2px solid #abc9ea;border-top-color:#155abb;border-radius:50%;margin:0 8px -2px 0;animation:turn .9s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#busy:before{animation:none}}
+a{color:#164f9f;text-decoration:none;display:block;padding:12px;border-radius:10px;font-weight:600}
+#direct{background:#185ac7;color:#fff}
+#solo{margin-top:10px;background:#fff}
+@media(max-height:510px){#arrival{padding:12px 22px}img{display:none}h1{margin-top:0}p{margin-bottom:14px}}
+</style>
 </head>
 <body>
 <iframe title="绵阳中学三维校园" allow="fullscreen; clipboard-write" allowfullscreen></iframe>
+<div id="arrival">
+ <main>
+  <img alt="绵阳中学正门广场" width="360" height="208" src="../assets/gate.webp">
+  <h1>四川省绵阳中学</h1>
+  <p id="busy" role="status">正在进入校园…</p>
+  <section id="trouble" hidden>
+   <p>联机页面加载较慢。可直接打开联机版，或先进入单人校园。</p>
+   <a id="direct" href="https://himianyangzhongxue.awakewren2048.chatgpt.site/HiMianYangZhongXue">直接打开联机版</a>
+   <a id="solo" href="../#gate">进入单人校园</a>
+   <a href="../assets/guide.jpg">查看手绘地图</a>
+  </section>
+  <noscript>请启用 JavaScript，或<a href="../assets/guide.jpg">查看手绘地图</a></noscript>
+ </main>
+</div>
 <script>
-const campus=document.querySelector("iframe")
-campus.src="https://himianyangzhongxue.awakewren2048.chatgpt.site/HiMianYangZhongXue"+location.hash
-campus.addEventListener('load',()=>campus.focus())
+(function(){
+ var frame=document.querySelector('iframe'),direct=document.getElementById('direct')
+ var arrival=document.getElementById('arrival')
+ // A cross-origin iframe fires load even when the browser blocks its page.
+ // Wait for the actual scene (or its recovery screen) to signal readiness.
+ function offerAlternatives(){
+  document.getElementById('busy').hidden=true
+  document.getElementById('trouble').hidden=false
+ }
+ var timer=setTimeout(offerAlternatives,12000)
+ frame.addEventListener('error',offerAlternatives)
+ window.addEventListener('message',function(event){
+  if(event.source!==frame.contentWindow||event.origin!==direct.origin)return
+  var data=event.data||{},type=data.type||data
+  if(type==='campus:viewport'){
+   // A few mobile browsers double-apply pixel scaling to embedded pages.
+   // Resizing the frame still clips the controls. Open the same room at
+   // top level only if both measured dimensions confirm the bug.
+   var ratio=window.devicePixelRatio||1
+   if(ratio>1.1&&ratio<=5&&data.width>0&&data.height>0&&
+      Math.abs(data.width-frame.clientWidth/ratio)<1.5&&
+      Math.abs(data.height-frame.clientHeight/ratio)<1.5){
+    location.replace(direct.href)
+   }
+   return
+  }
+  if(type!=='campus:ready'&&type!=='campus:help')return
+  clearTimeout(timer)
+  arrival.hidden=true
+  frame.focus()
+ })
+ direct.hash=location.hash
+ frame.src=direct.href
+})()
 </script>
 </body>
 </html>

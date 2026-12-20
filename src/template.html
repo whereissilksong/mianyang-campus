@@ -1,3 +1,51 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>四川省绵阳中学 · 校园数字孪生</title><style>/* STYLE */</style></head><body>
 <main id="stage"><canvas id="scene"></canvas><div id="markers"></div></main>
-<div id="ui"></div><script>/* JS */</script></body></html>
+<div id="ui"></div>
+<section id="bootIssue" role="alert" hidden>
+ <div>
+  <h1>四川省绵阳中学</h1>
+  <p id="bootMessage"></p>
+  <button type="button" id="tryAgain">重新加载</button>
+  <details id="mapPreview" hidden>
+   <summary>查看手绘地图</summary>
+   <img alt="绵阳中学手绘地图">
+  </details>
+ </div>
+</section>
+<noscript>三维校园需要 JavaScript，请用手机自带浏览器打开并启用 JavaScript。</noscript>
+<script>
+(function(){
+ var panel=document.getElementById('bootIssue'),canvas=document.getElementById('scene')
+ var lost=false
+ window.campusNotify=function(type){
+  if(parent!==window)parent.postMessage({type:type,width:innerWidth,height:innerHeight},'https://whereissilksong.github.io')
+ }
+ // Tell the launcher about a broken embedded viewport before booting 3D.
+ window.campusNotify('campus:viewport')
+ function show(reason,guide){
+  if(!panel.hidden)return
+  var text='当前浏览器未能启动三维校园。请在手机自带浏览器中打开，或更新浏览器后重试。'
+  if(reason==='webgl')text='当前浏览器无法启动 WebGL 2。请用新版 Safari、Chrome 或 Edge 打开，或先查看手绘地图。'
+  if(reason==='lost')text='三维画面已中断。可关闭其他页面释放内存，再重新加载校园。'
+  document.getElementById('bootMessage').textContent=text
+  if(guide){
+   document.querySelector('#mapPreview img').src=guide
+   document.getElementById('mapPreview').hidden=false
+  }
+  panel.hidden=false
+  document.getElementById('tryAgain').onclick=function(){location.reload()}
+  window.campusNotify('campus:help')
+ }
+ window.campusRecovery=show
+ window.addEventListener('error',function(e){if(!window.ready&&e.message)show('init')})
+ canvas.addEventListener('webglcontextlost',function(){
+  lost=true
+  setTimeout(function(){if(lost)show('lost')},3000)
+ })
+ canvas.addEventListener('webglcontextrestored',function(){
+  if(lost&&window.ready)panel.hidden=true
+  lost=false
+ })
+})()
+</script>
+<script>/* JS */</script></body></html>

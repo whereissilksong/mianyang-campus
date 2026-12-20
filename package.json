@@ -15,7 +15,8 @@
     "test:sky": "node checks/observatory-walk.mjs && node checks/observatory-browser.mjs",
     "test:play": "node checks/activities.mjs && node checks/lunch-play.mjs && node checks/schoolmates.mjs && node checks/activities-browser.mjs && node checks/lunch-browser.mjs",
     "test:peers": "node checks/activities-online.mjs && node checks/peers-browser.mjs && node checks/peers-campus.mjs",
-    "test:social": "node checks/study-zones.mjs && node checks/social-api.mjs && node checks/orbit-facing.mjs"
+    "test:social": "node checks/study-zones.mjs && node checks/social-api.mjs && node checks/orbit-facing.mjs",
+    "test:mobile": "node checks/phone-compat.mjs && node checks/phone-entry.mjs"
   },
   "dependencies": {
     "lucide": "0.468.0",
